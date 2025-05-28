@@ -16,13 +16,15 @@ class Pion():
         return "~P~" if self.appartientIA else " P "
     
 class Jeu:
-    
-    def __init__ (self, version):
-        self.version = version
-        self.echiquier = [[' . ', ' . ', ' . ', ' . '],
+
+    echiquier_depart = [[' . ', ' . ', ' . ', ' . '],
                            [' . ', ' . ', ' . ', ' . '],
                            [' . ', ' . ', ' . ', ' . '],
                            [' . ', ' . ', ' . ', ' . '],]
+    
+    def __init__ (self, version, echiquier=echiquier_depart):
+        self.version = version
+        self.echiquier = echiquier
     
     def afficher(self):
         print("    0   1   2   3")
@@ -37,9 +39,14 @@ class Jeu:
         return ( self.echiquier[coordonnees[0]][coordonnees[1]] == ' . ' and coordonnees[0] >= 0 and coordonnees[1] < 4 )
     
     def jouer(self, piece, coordonnees):
+        
         if(self.caseValide(coordonnees)):
-            self.echiquier[coordonnees[0]][coordonnees[1]] = piece
-
+            nouveauJeu = Jeu(self.version, self.echiquier.copy())
+            nouveauJeu.echiquier[coordonnees[0]][coordonnees[1]] = piece
+            return nouveauJeu
+        else :
+            print("Case occupée")
+        
 
 
     
@@ -47,6 +54,6 @@ jeu = Jeu(1)
 jeu.afficher()
 
 tour = Tour(False)
-jeu.jouer(tour,[0,0])
-jeu.jouer(Pion(True), [0,1])
-jeu.afficher()
+nouveauJeu1 = jeu.jouer(tour,[0,0])
+nouveauJeu2 = nouveauJeu1.jouer(Pion(True), [0,1])
+nouveauJeu2.afficher()
