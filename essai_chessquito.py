@@ -1,11 +1,11 @@
 import argparse
+import dataclasses
+import enum
 import functools
 import itertools
+import typing
 import sys
 
-from enum import Enum, IntEnum
-from typing import ClassVar, Iterator, List, Tuple, TypeVar
-from dataclasses import astuple, dataclass
 
 ## config.py
 #'''
@@ -27,7 +27,7 @@ UTILISER_SYMBOLES_DE_PIECES_UNICODE: bool = True
 #position dans le jeu (typiquement, une Coordonnee ou un tuple (int, int)).
 #'''
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class Coordonnees:
     '''Représente une position sur l'échiquier par le couple y, x.
 
@@ -38,9 +38,9 @@ class Coordonnees:
     x: int
 
     def __getitem__(self, i: int) -> int:
-        return astuple(self)[i]
+        return dataclasses.astuple(self)[i]
 
-Position = Coordonnees | Tuple[int, int]
+Position = Coordonnees | typing.Tuple[int, int]
 
 
 ## piece.py
@@ -48,7 +48,7 @@ Position = Coordonnees | Tuple[int, int]
 #Module contenant le code pour représenter les pièces du jeu.
 #'''
 
-class Type(Enum):
+class Type(enum.Enum):
     '''Type d'une pièce d'échecs.'''
     Pion = 1
     Cavalier = 2
@@ -57,13 +57,13 @@ class Type(Enum):
     Dame = 5
     Roi = 6
 
-class Couleur(Enum):
+class Couleur(enum.Enum):
     '''Couleur d'une pièce d'échecs.'''
     Noir = 1
     Blanc = 2
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class Piece:
     '''Pièce du jeu d'échecs, avec joli affichage.'''
     type: Type
@@ -108,7 +108,7 @@ def position_vers_coordonnees(position: Position) -> Coordonnees:
         return position
     return Coordonnees(*position)
 
-def printi(iterator: Iterator) -> None:
+def printi(iterator: typing.Iterator) -> None:
     '''Fonction permettant l'affichage d'un iterateur sous forme de liste.'''
     print(list(iterator))
 
@@ -149,9 +149,9 @@ class CoupIllegal(CoupInvalide):
 Case = Piece | None
 
 # Le plateau de jeu de l'échiquier est un tableau 2D de Cases.
-Plateau = List[List[Case]]
+Plateau = typing.List[typing.List[Case]]
 
-@dataclass
+@dataclasses.dataclass
 class Echiquier:
     '''
     Classe représentant un échiquier et calculant les coups possibles.
@@ -163,7 +163,7 @@ class Echiquier:
     '''
     plateau: Plateau
 
-    DIMENSIONS: ClassVar[int] = 4
+    DIMENSIONS: typing.ClassVar[int] = 4
 
     @classmethod
     def creer_vierge(cls) -> "Echiquier":
@@ -285,7 +285,7 @@ class Echiquier:
 
     def generer_coups_possibles(
             self,
-            position: Position) -> Iterator[Position]:
+            position: Position) -> typing.Iterator[Position]:
         '''
         Retourne un générateur contenant tous les coups possibles pour une
         pièce se trouvant à la position indiquée.
@@ -302,7 +302,7 @@ class Echiquier:
 
         def generer_coups_axiaux(
                 delta_y: int,
-                delta_x: int) -> Iterator[Position]:
+                delta_x: int) -> typing.Iterator[Position]:
             '''
             Génère les coups en avançant par ajout de delta_y et delta_x
             successifs sur les composantes de la position de départ, formant
@@ -323,7 +323,7 @@ class Echiquier:
                     return
                 yield coup
 
-        def generer_coups_pion() -> Iterator[Position]:
+        def generer_coups_pion() -> typing.Iterator[Position]:
             coups_verticaux = filter(
                     self.position_est_case_vide,
                     filter(
@@ -338,7 +338,7 @@ class Echiquier:
                          for delta_x in (-1, +1))))
             return itertools.chain(coups_verticaux, coups_prises)
 
-        def generer_coups_cavalier() -> Iterator[Position]:
+        def generer_coups_cavalier() -> typing.Iterator[Position]:
             return itertools.filterfalse(
                     functools.partial(self.positions_sont_alliees, position),
                     filter(
@@ -350,13 +350,13 @@ class Echiquier:
                         for s2 in (+1, -1)
                         if x != y)))
 
-        def generer_coups_fou() -> Iterator[Position]:
+        def generer_coups_fou() -> typing.Iterator[Position]:
             return itertools.chain.from_iterable(
                     (generer_coups_axiaux(delta_y, delta_x)
                      for delta_y in (+1, -1)
                      for delta_x in (+1, -1)))
 
-        def generer_coups_tour() -> Iterator[Position]:
+        def generer_coups_tour() -> typing.Iterator[Position]:
             return itertools.chain(
                     itertools.chain.from_iterable(
                         (
@@ -369,7 +369,7 @@ class Echiquier:
                             for delta in (+1, -1))
                         ))
 
-        def generer_coups_roi() -> Iterator[Position]:
+        def generer_coups_roi() -> typing.Iterator[Position]:
             return itertools.filterfalse(
                     functools.partial(self.positions_sont_alliees, position),
                     filter(
@@ -397,7 +397,7 @@ class Echiquier:
 #standards, entre le code et l'utilisateur du programme.
 #'''
 
-IntEnumSubType = TypeVar('IntEnumSubType', bound=IntEnum)
+IntEnumSubType = typing.TypeVar('IntEnumSubType', bound=enum.IntEnum)
 
 def lire_choix_utilisateur_intenum(
         message: str,
@@ -434,7 +434,7 @@ def lire_choix_utilisateur_intenum(
 
 
 ## jeu.py
-@dataclass
+@dataclasses.dataclass
 class Jeu:
     """
         Classe représentant une partie de ChessQuito.
@@ -442,8 +442,8 @@ class Jeu:
         Dans cette classe, on conserve les variables nécessaires au déroulement du jeu.
     """
     echiquier: Echiquier
-    piecesBlanchesRestantes: List[Piece]
-    piecesNoiresRestantes: List[Piece]
+    piecesBlanchesRestantes: typing.List[Piece]
+    piecesNoiresRestantes: typing.List[Piece]
     estTourIA: bool
     nb_pieces: int = 0
     nb_deplacements_sans_prise: int = 0
@@ -547,12 +547,12 @@ def valMin( jeu, alpha, beta ) :
             break
     return scoreMin, coupMin
 
-class Version(IntEnum):
+class Version(enum.IntEnum):
     REINE = 1
     REINE_PION = 2
     REINE_ROI = 3
 
-class PremierJoueur(IntEnum):
+class PremierJoueur(enum.IntEnum):
     IA = 0
     VOUS = 1
 
