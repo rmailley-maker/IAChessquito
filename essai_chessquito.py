@@ -107,9 +107,9 @@ def position_vers_coordonnees(position: Position) -> Coordonnees:
         return position
     return Coordonnees(*position)
 
-def printi(generator: Iterator) -> None:
+def printi(iterator: Iterator) -> None:
     '''Fonction permettant l'affichage d'un iterateur sous forme de liste.'''
-    print(list(generator))
+    print(list(iterator))
 
 
 ## echiquier.py
