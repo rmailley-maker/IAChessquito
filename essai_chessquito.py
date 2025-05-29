@@ -1,9 +1,10 @@
 import argparse
-import itertools
 import functools
+import itertools
+import sys
 
-from enum import Enum
-from typing import ClassVar, Iterator, List, Tuple
+from enum import Enum, IntEnum
+from typing import ClassVar, Iterator, List, Tuple, TypeVar
 from dataclasses import astuple, dataclass
 
 ## config.py
@@ -390,6 +391,48 @@ class Echiquier:
                 }[piece.type]
 
 
+## io.py
+#'''
+#Module pour les opérations d'entrée/sortie sur les descripteurs de fichier
+#standards, entre le code et l'utilisateur du programme.
+#'''
+
+IntEnumSubType = TypeVar('IntEnumSubType', bound=IntEnum)
+
+def lire_choix_utilisateur_intenum(
+        message: str,
+        intenum_choix: type[IntEnumSubType]) -> IntEnumSubType:
+    '''Demande à l'utilisateur de faire un choix sur l'entrée standard.
+
+    Cette fonction crée une liste de choix possibles à partir d'une énumération
+    entière et demande à l'utilisateur d'entrer un nombre représentant une des
+    valeurs de cette énumération.
+    La fonction est bloquante et questionne l'utilisateur tant que celui-ci
+    n'a pas tapé une des valeurs entières de l'énumération, envoyé un caractère
+    de fin de fichier ou un signal d'interruption clavier.
+    '''
+    liste_choix = ' / '.join([f"{x.name} = {x.value}" for x in intenum_choix])
+    while True:
+        try:
+            print(f"{message} ({liste_choix}): ", end='')
+            choix_entier = int(input())
+            if choix_entier not in intenum_choix:
+                print('Erreur: la valeur entrée ne fait pas partie '
+                      'des choix possibles.')
+                continue
+            return intenum_choix(choix_entier)
+        except ValueError:
+            print("Erreur: la valeur entrée n'est pas entière.")
+        except EOFError:
+            print('\nCaractère de fin de fichier lu.'
+                  "Fin d'exécution du programme.")
+            sys.exit(0)
+        except KeyboardInterrupt:
+            print("\nSignal d'interruption reçu."
+                  "Fin d'exécution du programme.")
+            sys.exit(0)
+
+
 ## jeu.py
 @dataclass
 class Jeu:
@@ -504,42 +547,39 @@ def valMin( jeu, alpha, beta ) :
             break
     return scoreMin, coupMin
 
+class Version(IntEnum):
+    REINE = 1
+    REINE_PION = 2
+    REINE_ROI = 3
+
+class PremierJoueur(IntEnum):
+    IA = 0
+    VOUS = 1
 
 def jouerPartie():
+    version = lire_choix_utilisateur_intenum(
+            "Quelle version voulez-vous jouer ?",
+            Version)
 
-    versionDispos = [1,2,3]
-    version = -1
-    while not version in versionDispos:
-        version = int(input("Quelle version voulez-vous jouer ? (1/2/3) "))
-    
-    jeuEnPremier = [0,1]
-    reponse = -1
-    while not reponse in jeuEnPremier :
-        reponse = int(input("Qui commence en premier ? IA ou vous ? (0 : IA, 1 : vous) "))
+    reponse = lire_choix_utilisateur_intenum(
+            "Qui commence en premier ?",
+            PremierJoueur)
 
     #Peu importe les versions, il y a toujours ces 3 mêmes pièces
     piecesBlanchesRestantes = [Piece(Type.Tour, Couleur.Blanc), Piece(Type.Fou, Couleur.Blanc), Piece(Type.Cavalier, Couleur.Blanc)]
     piecesNoiresRestantes = [Piece(Type.Tour, Couleur.Noir), Piece(Type.Fou, Couleur.Noir), Piece(Type.Cavalier, Couleur.Noir)]
     match version :
-        case 1 :
+        case Version.REINE :
             piecesBlanchesRestantes.append(Piece(Type.Dame, Couleur.Blanc))
             piecesNoiresRestantes.append(Piece(Type.Dame, Couleur.Noir))
-        case 2 :
+        case Version.REINE_PION :
             piecesBlanchesRestantes.append(Piece(Type.Pion, Couleur.Blanc))
             piecesNoiresRestantes.append(Piece(Type.Pion, Couleur.Noir))
-        case 3 :
+        case Version.REINE_ROI :
             piecesBlanchesRestantes.append(Piece(Type.Roi, Couleur.Blanc))
             piecesNoiresRestantes.append(Piece(Type.Roi, Couleur.Noir))
-        case _ : #n'arrivera jamais
-            print("")
 
-    match reponse :
-        case 0 :
-            estTourIA = True
-        case 1 :
-            estTourIA = False
-        case _ : #n'arrivara jamais
-            print("")
+    estTourIA = reponse == PremierJoueur.IA
 
     jeu = Jeu(Echiquier.creer_vierge(), piecesBlanchesRestantes, piecesNoiresRestantes, estTourIA)
     #return temporaire pour gérer les tests
