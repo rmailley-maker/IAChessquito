@@ -1,73 +1,418 @@
-class Tour():
+import argparse
+import itertools
+import functools
 
-    def __init__(self, appartientIA):
-        self.appartientIA = appartientIA
-    
-    def __str__(self):
-        return "~T~" if self.appartientIA else " T "
+from enum import Enum
+from typing import ClassVar, Iterator, List, Tuple
+from dataclasses import astuple, dataclass
 
-class Pion():
-    def __init__(self, appartientIA):
-        self.appartientIA = appartientIA
-    
-    def __str__(self):
-        return "~P~" if self.appartientIA else " P "
-    
-class Jeu:
+## config.py
+#'''
+#Module contenant des variables globales de configuration du projet.
+#'''
 
-    echiquier_depart = [[' . ', ' . ', ' . ', ' . '],
-                           [' . ', ' . ', ' . ', ' . '],
-                           [' . ', ' . ', ' . ', ' . '],
-                           [' . ', ' . ', ' . ', ' . '],]
-    
+# Si vrai(par défaut), utilisation de la plage unicode U+1FA00–U+1FA6F pour
+# afficher les pièces dans l'échiquier.
+# Si faux, utilisation de la première lettre de chaque pièce, suivie
+# de la première lettre indiquant la couleur de la pièce pour l'affichage
+# des pièces dans l'échiquier.
+# Ce paramètre peut être désactivé par l'utilisation du paramètre de commande
+# "--sans-unicode" lors de l'exécution du script principal.
+UTILISER_SYMBOLES_DE_PIECES_UNICODE: bool = True
 
-    
-    def __init__ (self, version, echiquier=echiquier_depart, nb_pieces = 0, nb_deplacements_sans_prise = 0, initialisationFinie = False, estTourIA = False):
-        self.version = version
-        self.echiquier = echiquier
-        self.nb_pieces = nb_pieces
-        self.nb_deplacements_sans_prise = nb_deplacements_sans_prise
-        self.initialisationFinie = initialisationFinie
-        self.estTourIA = estTourIA
-    
-    def afficher(self):
+## position.py
+#'''
+#Module contenant le code pour les différents modes de représentation d'une
+#position dans le jeu (typiquement, une Coordonnee ou un tuple (int, int)).
+#'''
+
+@dataclass(frozen=True)
+class Coordonnees:
+    '''Représente une position sur l'échiquier par le couple y, x.
+
+    Cette classe permet aussi l'accès aux composantes y et x par un indexage
+    similaire à celui d'un tuple (y, x).
+    '''
+    y: int
+    x: int
+
+    def __getitem__(self, i: int) -> int:
+        return astuple(self)[i]
+
+Position = Coordonnees | Tuple[int, int]
+
+
+## piece.py
+#'''
+#Module contenant le code pour représenter les pièces du jeu.
+#'''
+
+class Type(Enum):
+    '''Type d'une pièce d'échecs.'''
+    Pion = 1
+    Cavalier = 2
+    Fou = 3
+    Tour = 4
+    Dame = 5
+    Roi = 6
+
+class Couleur(Enum):
+    '''Couleur d'une pièce d'échecs.'''
+    Noir = 1
+    Blanc = 2
+
+
+@dataclass(frozen=True)
+class Piece:
+    '''Pièce du jeu d'échecs, avec joli affichage.'''
+    type: Type
+    couleur: Couleur
+
+    @classmethod
+    def a_partir_d_une_string(cls, string: str) -> "Piece":
+        '''Instancie une Piece à partir d'une chaîne de caractères.
+
+        DOIT LANCER UNE EXCEPTION (LAQUELLE?).
+        '''
+        raise NotImplementedError
+
+    def __str__(self) -> str:
+        if UTILISER_SYMBOLES_DE_PIECES_UNICODE:
+            return {
+                Type.Pion: { Couleur.Noir: ' ♟ ', Couleur.Blanc: ' ♙ ' },
+                Type.Cavalier: { Couleur.Noir: ' ♞ ', Couleur.Blanc: ' ♘ ' },
+                Type.Fou: { Couleur.Noir: ' ♝ ', Couleur.Blanc: ' ♗ ' },
+                Type.Tour: { Couleur.Noir: ' ♜ ', Couleur.Blanc: ' ♖ ' },
+                Type.Dame: { Couleur.Noir: ' ♛ ', Couleur.Blanc: ' ♕ ' },
+                Type.Roi: { Couleur.Noir: ' ♚ ', Couleur.Blanc: ' ♔ ' },
+            }[self.type][self.couleur]
+        else:
+            return {
+                Type.Pion: { Couleur.Noir: ' Pn', Couleur.Blanc: ' Pb' },
+                Type.Cavalier: { Couleur.Noir: ' Cn', Couleur.Blanc: ' Cb' },
+                Type.Fou: { Couleur.Noir: ' Fn', Couleur.Blanc: ' Fb' },
+                Type.Tour: { Couleur.Noir: ' Tn', Couleur.Blanc: ' Tb' },
+                Type.Dame: { Couleur.Noir: ' Dn', Couleur.Blanc: ' Db' },
+                Type.Roi: { Couleur.Noir: ' Rn', Couleur.Blanc: ' Rb' }
+            }[self.type][self.couleur]
+
+## utils.py
+#'''
+#Module de fonctions et classes utilitaires.
+#'''
+
+def position_vers_coordonnees(position: Position) -> Coordonnees:
+    '''Fonction de conversion d'une Position en une Coordonnees.'''
+    if isinstance(position, Coordonnees):
+        return position
+    return Coordonnees(*position)
+
+def printi(generator: Iterator) -> None:
+    '''Fonction permettant l'affichage d'un iterateur sous forme de liste.'''
+    print(list(generator))
+
+
+## echiquier.py
+#'''
+#Module contenant des classes pour représenter un échiquier, manipuler ses
+#pièces et déterminer les coups possibles.
+#'''
+
+class CaseDejaOccupee(Exception):
+    '''
+    Exception lancée lors d'une tentative de placement d'une pièce sur
+    une case déjà occupée de l'échiquier (lors d'une initialisation de partie).
+    '''
+
+class CoupInvalide(Exception):
+    '''
+    Classe mère des exceptions pour les coups invalides.
+    Généralement utilisée à travers une levée d'exception d'une de ses classes
+    filles que son CoupAPartirDeCaseVide et CoupIllegal.
+    '''
+
+class CoupAPartirDeCaseVide(CoupInvalide):
+    '''
+    Exception lancée lors d'une tentative détermination de coup à partir d'une
+    case vide.
+    '''
+
+class CoupIllegal(CoupInvalide):
+    '''
+    Exception lancée lors d'une tentative de déplacement d'une pièce sur
+    une case ne faisant pas partie de son ensemble de cases destination
+    authorisées (le déplacement viole les règles de jeu).
+    '''
+
+# Une case de l'échiquier comporte une pièce ou est vide (None).
+Case = Piece | None
+
+# Le plateau de jeu de l'échiquier est un tableau 2D de Cases.
+Plateau = List[List[Case]]
+
+@dataclass
+class Echiquier:
+    '''
+    Classe représentant un échiquier et calculant les coups possibles.
+
+    Cette classe permet l'accès aux pièces du jeu en utilisant un indexage avec
+    une `Position` mais on lui préfèrera l'usage de méthodes comme `placer` ou
+    `deplacer` qui lancent des exceptions en cas de modifications de
+    l'échiquier qui violent les règles du jeu.
+    '''
+    plateau: Plateau
+
+    DIMENSIONS: ClassVar[int] = 4
+
+    @classmethod
+    def creer_vierge(cls) -> "Echiquier":
+        '''Crée un nouvel échiquier ne contenant aucune pièce.'''
+        plateau: Plateau = []
+        for i in range(Echiquier.DIMENSIONS):
+            plateau.append([None] * Echiquier.DIMENSIONS)
+        return Echiquier(plateau)
+
+    def __getitem__(self, position: Position) -> Case:
+        coordonnees = position_vers_coordonnees(position)
+        return self.plateau[coordonnees.y][coordonnees.x]
+
+    def __setitem__(self, position: Position, case: Case) -> None:
+        coordonnees = position_vers_coordonnees(position)
+        self.plateau[coordonnees.y][coordonnees.x] = case
+
+    def afficher(self) -> None:
+        '''Affiche l'échiquier sur la sortie standart.'''
         print("    0   1   2   3")
         print("  ----------------")
-        for i in range(len(self.echiquier)):
-            print(f"{i}|", end="")
-            for j in self.echiquier[i]:
-                print(f" {j}", end="")
+        for y, ligne in enumerate(self.plateau):
+            print(f"{y}|", end="")
+            for case in ligne:
+                if case is None:
+                    print(f"  . ", end="")
+                else:
+                    print(f" {case}", end="")
             print()
 
-    def estCaseVide(self, coordonnees):
-        return self.echiquier[coordonnees[0]][coordonnees[1]] == ' . '
-    
-    def coordonnesSontValides(self, coordonnees):
-        return coordonnees[0] >= 0 and coordonnees[1] < 4
+    def position_est_case_vide(self, position: Position) -> bool:
+        '''Retourne si la case correspondant à la position est vide ou non.'''
+        return self[position] is None
 
-    
-    
-    def placer(self, piece, coordonnees):
-        
-        if(self.estCaseVide(coordonnees) and self.coordonnesSontValides(coordonnees)):
-            nouveauJeu = Jeu(self.version, self.echiquier.copy(), self.nb_pieces, self.nb_deplacements_sans_prise, self.initialisationFinie, self.estTourIA)
-            nouveauJeu.echiquier[coordonnees[0]][coordonnees[1]] = piece
-            if(nouveauJeu.nb_pieces == 8):
-                nouveauJeu.initialisationFinie = True
-            return nouveauJeu
-        else :
-            print("Case occupée")
-    
-    def deplacer(self, coordonnees_debut, coordonnees_fin):
-        # faire vérification sur la validité du mouvement selon la pièce déplacée
-        if(not(self.estCaseVide(coordonnees_debut)) and self.coordonnesSontValides(coordonnees_debut) and self.coordonnesSontValides(coordonnees_fin)):
-            nouveauJeu = Jeu(self.version, self.echiquier.copy(), self.nb_pieces, self.nb_deplacements_sans_prise, self.initialisationFinie, self.estTourIA)
-            nouveauJeu.echiquier[coordonnees_fin[0]][coordonnees_fin[1]] = nouveauJeu.echiquier[coordonnees_debut[0]][coordonnees_debut[1]]
-            nouveauJeu.echiquier[coordonnees_debut[0]][coordonnees_fin[1]] = ' . '
-            return nouveauJeu
-        else : 
-            print("case non valide")
-    
+    def placer(self, piece: Piece, position: Position) -> None:
+        '''Place une nouvelle pièce sur l'échiquier à la position indiquée.
+
+        Si l'échiquier possède déjà une pièce à la position donnée, cette
+        méthode lance une exception `CaseDejaOccupee`.
+        '''
+        if not self.position_est_case_vide(position):
+            raise CaseDejaOccupee(f"{position}: {self[position]}")
+        self[position] = piece
+
+    def deplacer(
+            self,
+            position_initiale: Position,
+            position_finale :Position) -> None:
+        '''Déplace une pièce sur l'échiquier d'une position à l'autre.
+
+        Cette méthode peut échouer en lançant une exception `CoupInvalide`.
+
+        Si aucune pièce ne se trouve sur la position initiale, cette méthode
+        lance une exception `CoupAPartirDeCaseVide`.
+
+        Si le déplacement final ne constitue pas un coup jouable par la pièce
+        se trouvant sur la position initiale, cette méthode lance une exception
+        `CoupIllegal`.
+        '''
+        piece: Case = self[position_initiale]
+        if piece is None:
+            raise CoupAPartirDeCaseVide(str(position_initiale))
+        coups_possibles = self.generer_coups_possibles(position_initiale)
+        if position_finale not in coups_possibles:
+            raise CoupIllegal(
+                    f"{position_finale} n'appartient pas à: {coups_possibles}")
+        self[position_finale] = piece
+        self[position_initiale] = None
+
+    def indice_est_dans_echiquier(self, i: int) -> bool:
+        '''
+        Retourne vrai si i est un indice utilisable comme composante d'une
+        `Position`, faux sinon.
+        '''
+        return 0 <= i < Echiquier.DIMENSIONS
+
+    def position_est_dans_echiquier(self, position: Position) -> bool:
+        '''
+        Retourne vrai si la position donnée appartient à l'échiquier,
+        faux sinon.
+        '''
+        coord = position_vers_coordonnees(position)
+        return self.indice_est_dans_echiquier(coord.x) and \
+               self.indice_est_dans_echiquier(coord.y)
+
+    # TODO: supprimer la vérification dans echequier en vérifiant
+    #       plus en amont dans le code ?
+    def positions_sont_alliees(
+            self,
+            position1: Position,
+            position2: Position) -> bool:
+        '''
+        Retourne vrai si les deux pièces aux positions indiquéés sont de même
+        couleur, faux sinon.
+        '''
+        if not self.position_est_dans_echiquier(position1) or \
+                not self.position_est_dans_echiquier(position2):
+            return False
+        # Garder ce code verbeux sinon le type-checker pleure.
+        piece1: Case = self[position1]
+        piece2: Case = self[position2]
+        if piece1 is None or piece2 is None:
+            return False
+        return piece1.couleur == piece2.couleur
+
+    # TODO: supprimer la vérification dans echequier en vérifiant
+    #       plus en amont dans le code ?
+    def positions_sont_ennemies(
+            self, position1: Position,
+            position2: Position) -> bool:
+        '''
+        Retourne vrai si les deux pièces aux positions indiquéés sont de
+        couleurs différentes, faux sinon.
+        '''
+        if not self.position_est_dans_echiquier(position1) or \
+                not self.position_est_dans_echiquier(position2):
+            return False
+        return not self.positions_sont_alliees(position1, position2)
+
+    def generer_coups_possibles(
+            self,
+            position: Position) -> Iterator[Position]:
+        '''
+        Retourne un générateur contenant tous les coups possibles pour une
+        pièce se trouvant à la position indiquée.
+
+        Si aucune pièce ne se trouve sur la position initiale, cette méthode
+        lance une exception `CoupAPartirDeCaseVide`.
+        '''
+        piece: Case = self[position]
+        if piece is None:
+            raise CoupAPartirDeCaseVide(str(position))
+        coordonnees_i: Coordonnees = position_vers_coordonnees(position)
+        y_i: int = coordonnees_i.y
+        x_i: int = coordonnees_i.x
+
+        def generer_coups_axiaux(
+                delta_y: int,
+                delta_x: int) -> Iterator[Position]:
+            '''
+            Génère les coups en avançant par ajout de delta_y et delta_x
+            successifs sur les composantes de la position de départ, formant
+            un déplacement selon un axe. La génération s'arrête lors de la
+            sortie de l'échiquier, de la rencontre d'une pièce amie ou de la
+            rencontre d'une pièce ennemie.
+            '''
+            for i in range(1, Echiquier.DIMENSIONS):
+                coup: Position = (y_i + (i * delta_y), x_i + (i * delta_x))
+                if not self.position_est_dans_echiquier(coup):
+                    return
+                if not self.position_est_case_vide(coup):
+                    case: Case = self[coup]
+                    if case is None:
+                        return
+                    if case.couleur != piece.couleur:
+                        yield coup
+                    return
+                yield coup
+
+        def generer_coups_pion() -> Iterator[Position]:
+            coups_verticaux = filter(
+                    self.position_est_case_vide,
+                    filter(
+                        self.position_est_dans_echiquier,
+                        ((y_i + delta, x_i) for delta in (-1, +1))))
+            coups_prises = filter(
+                    functools.partial(self.positions_sont_ennemies, position),
+                    filter(
+                        self.position_est_dans_echiquier,
+                        ((y_i + delta_y, x_i + delta_x)
+                         for delta_y in (-1, +1)
+                         for delta_x in (-1, +1))))
+            return itertools.chain(coups_verticaux, coups_prises)
+
+        def generer_coups_cavalier() -> Iterator[Position]:
+            return itertools.filterfalse(
+                    functools.partial(self.positions_sont_alliees, position),
+                    filter(
+                        self.position_est_dans_echiquier,
+                        ((y_i + (s1 * y), x_i + (s2 * x))
+                        for x in range(1, 3)
+                        for y in range(1, 3)
+                        for s1 in (+1, -1)
+                        for s2 in (+1, -1)
+                        if x != y)))
+
+        def generer_coups_fou() -> Iterator[Position]:
+            return itertools.chain.from_iterable(
+                    (generer_coups_axiaux(delta_y, delta_x)
+                     for delta_y in (+1, -1)
+                     for delta_x in (+1, -1)))
+
+        def generer_coups_tour() -> Iterator[Position]:
+            return itertools.chain(
+                    itertools.chain.from_iterable(
+                        (
+                            generer_coups_axiaux(delta, 0)
+                            for delta in (+1, -1))
+                        ),
+                    itertools.chain.from_iterable(
+                        (
+                            generer_coups_axiaux(0, delta)
+                            for delta in (+1, -1))
+                        ))
+
+        def generer_coups_roi() -> Iterator[Position]:
+            return itertools.filterfalse(
+                    functools.partial(self.positions_sont_alliees, position),
+                    filter(
+                        self.position_est_dans_echiquier,
+                        ((y_i + y, x_i + x)
+                        for x in (-1, 0, +1)
+                        for y in (-1, 0, +1)
+                        if (x, y) != (0, 0))))
+
+        return {
+                Type.Pion: generer_coups_pion(),
+                Type.Cavalier: generer_coups_cavalier(),
+                Type.Fou: generer_coups_fou(),
+                Type.Tour: generer_coups_tour(),
+                Type.Dame: itertools.chain(
+                    generer_coups_fou(),
+                    generer_coups_tour()),
+                Type.Roi: generer_coups_roi()
+                }[piece.type]
+
+
+## jeu.py
+#'''
+#Docstring à compléter.
+#'''
+
+@dataclass
+class Jeu:
+    version: int
+    echiquier: Echiquier
+    nb_pieces: int = 0
+    nb_deplacements_sans_prise: int = 0
+    initialisationFinie: bool = False
+    estTourIA: bool = False
+
+    def placer(self, piece: Piece, position: Position):
+        self.echiquier.placer(piece, position)
+        self.nb_pieces += 1
+        if(self.nb_pieces == 8):
+            self.initialisationFinie = True
+
+    def deplacer(self, position_initiale: Position, position_finale: Position):
+        self.echiquier.deplacer(position_initiale, position_finale)
+
     def coupsPossibles(self):
         if(self.estFini()):
             return []
@@ -82,13 +427,11 @@ class Jeu:
                     else:
                         continue
                         # itérer sur les pièces du joueur restantes à placer
-                    
             return resultat
-    
-    
+
     def estFini(self):
         return self.initialisationFinie and (self.nb_deplacements_sans_prise == 5 or self.nb_pieces == 0)
-        
+
 def gagner(jeu):
     """ A COMPLETER """
     return 3
@@ -148,11 +491,33 @@ def valMin( jeu, alpha, beta ) :
         if beta <= alpha :
             break
     return scoreMin, coupMin
-    
-jeu = Jeu(1)
-jeu.afficher()
 
-tour = Tour(False)
-nouveauJeu1 = jeu.placer(tour,(0,0))
-nouveauJeu2 = nouveauJeu1.placer(Pion(True), (0,1))
-nouveauJeu2.afficher()
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+            '-s',
+            '--sans-unicode',
+            help="utilise des lettres latines pour l'affichage des pièces",
+            action='store_true')
+    args = parser.parse_args()
+    if args.sans_unicode:
+        UTILISER_SYMBOLES_DE_PIECES_UNICODE = False
+
+    # Exemple de calculs de coups valides (code temporaire)
+    jeu = Jeu(1, Echiquier.creer_vierge())
+    tour = Piece(Type.Tour, Couleur.Blanc)
+    cavalier = Piece(Type.Cavalier, Couleur.Noir)
+    jeu.echiquier.placer(tour, (0, 0))
+    jeu.echiquier.placer(cavalier, Coordonnees(2,3))
+    jeu.echiquier.placer(Piece(Type.Tour, Couleur.Noir),(2, 2))
+    jeu.echiquier.placer(Piece(Type.Pion, Couleur.Noir),(0, 2))
+    jeu.echiquier.placer(Piece(Type.Fou, Couleur.Blanc),(2, 0))
+    jeu.echiquier.placer(Piece(Type.Pion, Couleur.Blanc),Coordonnees(3, 2))
+    jeu.echiquier.placer(Piece(Type.Roi, Couleur.Noir),(2, 1))
+    jeu.echiquier.afficher()
+
+    print('Coups pour (3, 2)')
+    printi(jeu.echiquier.generer_coups_possibles((3, 2)))
+    print('Coups pour (2, 0)')
+    printi(jeu.echiquier.generer_coups_possibles(Coordonnees(2, 0)))
