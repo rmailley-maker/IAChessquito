@@ -76,7 +76,7 @@ class Piece:
         '''
         raise NotImplementedError
 
-    def __str__(self) -> str:
+    def __repr__(self) -> str:
         if UTILISER_SYMBOLES_DE_PIECES_UNICODE:
             return {
                 Type.Pion: { Couleur.Noir: ' ♟ ', Couleur.Blanc: ' ♙ ' },
@@ -540,7 +540,7 @@ def jouerPartie():
             estTourIA = False
         case _ : #n'arrivara jamais
             print("")
-    
+
     jeu = Jeu(Echiquier.creer_vierge(), piecesBlanchesRestantes, piecesNoiresRestantes, estTourIA)
     #return temporaire pour gérer les tests
     return jeu
@@ -565,7 +565,7 @@ if __name__ == '__main__':
 
     # print pour vérifier que la tour blanche est bien supprimée de la liste appropriée
     print(jeu.piecesBlanchesRestantes)
-    
+
     jeu.placer(cavalier, Coordonnees(2,3))
     jeu.placer(Piece(Type.Tour, Couleur.Noir),(2, 2))
     jeu.echiquier.placer(Piece(Type.Pion, Couleur.Noir),(0, 2))
@@ -580,6 +580,3 @@ if __name__ == '__main__':
     printi(jeu.echiquier.generer_coups_possibles(Coordonnees(2, 0)))
     print('Coups pour (2,3)')
     printi(jeu.echiquier.generer_coups_possibles(Coordonnees(2,3)))
-
-
-
