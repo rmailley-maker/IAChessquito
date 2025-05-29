@@ -314,11 +314,9 @@ class Echiquier:
                 coup: Position = (y_i + (i * delta_y), x_i + (i * delta_x))
                 if not self.position_est_dans_echiquier(coup):
                     return
-                if not self.position_est_case_vide(coup):
-                    case: Case = self[coup]
-                    if case is None:
-                        return
-                    if case.couleur != piece.couleur:
+                piece_du_coup: Case = self[coup]
+                if piece_du_coup is not None:
+                    if piece_du_coup.couleur != piece.couleur:
                         yield coup
                     return
                 yield coup
