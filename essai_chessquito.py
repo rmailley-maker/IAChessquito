@@ -181,7 +181,7 @@ class Echiquier:
         self.plateau[coordonnees.y][coordonnees.x] = case
 
     def afficher(self) -> None:
-        '''Affiche l'échiquier sur la sortie standart.'''
+        '''Affiche l'échiquier sur la sortie standard.'''
         print("    0   1   2   3")
         print("  ----------------")
         for y, ligne in enumerate(self.plateau):
@@ -391,24 +391,36 @@ class Echiquier:
 
 
 ## jeu.py
-#'''
-#Docstring à compléter.
-#'''
-
 @dataclass
 class Jeu:
-    version: int
+    """
+        Classe représentant une partie de ChessQuito.
+
+        Dans cette classe, on conserve les variables nécessaires au déroulement du jeu.
+    """
     echiquier: Echiquier
+    piecesBlanchesRestantes: List[Piece]
+    piecesNoiresRestantes: List[Piece]
+    estTourIA: bool
     nb_pieces: int = 0
     nb_deplacements_sans_prise: int = 0
     initialisationFinie: bool = False
-    estTourIA: bool = False
 
     def placer(self, piece: Piece, position: Position):
-        self.echiquier.placer(piece, position)
-        self.nb_pieces += 1
-        if(self.nb_pieces == 8):
-            self.initialisationFinie = True
+        estPieceBlancheRestante = piece in self.piecesBlanchesRestantes
+        estPieceNoireRestante = piece in self.piecesNoiresRestantes
+        if(estPieceBlancheRestante or estPieceNoireRestante) :
+            self.echiquier.placer(piece, position)
+            self.nb_pieces += 1
+            if(self.nb_pieces == 8):
+                self.initialisationFinie = True
+            if(estPieceBlancheRestante):
+                self.piecesBlanchesRestantes.remove(piece)
+            else :
+                self.piecesNoiresRestantes.remove(piece)
+        else : 
+            print("pièce déjà placée")
+        
 
     def deplacer(self, position_initiale: Position, position_finale: Position):
         self.echiquier.deplacer(position_initiale, position_finale)
@@ -493,6 +505,47 @@ def valMin( jeu, alpha, beta ) :
     return scoreMin, coupMin
 
 
+def jouerPartie():
+
+    versionDispos = [1,2,3]
+    version = -1
+    while not version in versionDispos:
+        version = int(input("Quelle version voulez-vous jouer ? (1/2/3) "))
+    
+    jeuEnPremier = [0,1]
+    reponse = -1
+    while not reponse in jeuEnPremier :
+        reponse = int(input("Qui commence en premier ? IA ou vous ? (0 : IA, 1 : vous) "))
+
+    #Peu importe les versions, il y a toujours ces 3 mêmes pièces
+    piecesBlanchesRestantes = [Piece(Type.Tour, Couleur.Blanc), Piece(Type.Fou, Couleur.Blanc), Piece(Type.Cavalier, Couleur.Blanc)]
+    piecesNoiresRestantes = [Piece(Type.Tour, Couleur.Noir), Piece(Type.Fou, Couleur.Noir), Piece(Type.Cavalier, Couleur.Noir)]
+    match version :
+        case 1 :
+            piecesBlanchesRestantes.append(Piece(Type.Dame, Couleur.Blanc))
+            piecesNoiresRestantes.append(Piece(Type.Dame, Couleur.Noir))
+        case 2 :
+            piecesBlanchesRestantes.append(Piece(Type.Pion, Couleur.Blanc))
+            piecesNoiresRestantes.append(Piece(Type.Pion, Couleur.Noir))
+        case 3 :
+            piecesBlanchesRestantes.append(Piece(Type.Roi, Couleur.Blanc))
+            piecesNoiresRestantes.append(Piece(Type.Roi, Couleur.Noir))
+        case _ : #n'arrivera jamais
+            print("")
+
+    match reponse :
+        case 0 :
+            estTourIA = True
+        case 1 :
+            estTourIA = False
+        case _ : #n'arrivara jamais
+            print("")
+    
+    jeu = Jeu(Echiquier.creer_vierge(), piecesBlanchesRestantes, piecesNoiresRestantes, estTourIA)
+    #return temporaire pour gérer les tests
+    return jeu
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument(
@@ -505,12 +558,16 @@ if __name__ == '__main__':
         UTILISER_SYMBOLES_DE_PIECES_UNICODE = False
 
     # Exemple de calculs de coups valides (code temporaire)
-    jeu = Jeu(1, Echiquier.creer_vierge())
+    jeu = jouerPartie()
     tour = Piece(Type.Tour, Couleur.Blanc)
     cavalier = Piece(Type.Cavalier, Couleur.Noir)
-    jeu.echiquier.placer(tour, (0, 0))
-    jeu.echiquier.placer(cavalier, Coordonnees(2,3))
-    jeu.echiquier.placer(Piece(Type.Tour, Couleur.Noir),(2, 2))
+    jeu.placer(tour, (0, 0))
+
+    # print pour vérifier que la tour blanche est bien supprimée de la liste appropriée
+    print(jeu.piecesBlanchesRestantes)
+    
+    jeu.placer(cavalier, Coordonnees(2,3))
+    jeu.placer(Piece(Type.Tour, Couleur.Noir),(2, 2))
     jeu.echiquier.placer(Piece(Type.Pion, Couleur.Noir),(0, 2))
     jeu.echiquier.placer(Piece(Type.Fou, Couleur.Blanc),(2, 0))
     jeu.echiquier.placer(Piece(Type.Pion, Couleur.Blanc),Coordonnees(3, 2))
@@ -521,3 +578,8 @@ if __name__ == '__main__':
     printi(jeu.echiquier.generer_coups_possibles((3, 2)))
     print('Coups pour (2, 0)')
     printi(jeu.echiquier.generer_coups_possibles(Coordonnees(2, 0)))
+    print('Coups pour (2,3)')
+    printi(jeu.echiquier.generer_coups_possibles(Coordonnees(2,3)))
+
+
+
