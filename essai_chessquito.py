@@ -5,6 +5,7 @@ import functools
 import itertools
 import typing
 import sys
+import math
 
 
 ## config.py
@@ -559,6 +560,20 @@ class PremierJoueur(enum.IntEnum):
     IA = 0
     VOUS = 1
 
+class CoordonneesValides(enum.IntEnum):
+    ZERO = 0
+    UN = 1
+    DEUX = 2
+    TROIS = 3
+
+def tableauPiecesEnIntEnum(nom, tableau):
+    return enum.IntEnum(nom, {f'{elt}' : elt.type.value for elt in tableau})
+
+def lireCoordonnees():
+    y = lire_choix_utilisateur_intenum("Saisissez y : ", CoordonneesValides)
+    x = lire_choix_utilisateur_intenum("Saisissez x : ", CoordonneesValides)
+    return y, x
+
 def jouerPartie():
     version = lire_choix_utilisateur_intenum(
             "Quelle version voulez-vous jouer ?",
@@ -585,8 +600,53 @@ def jouerPartie():
     estTourIA = reponse == PremierJoueur.IA
 
     jeu = Jeu(Echiquier.creer_vierge(), piecesBlanchesRestantes, piecesNoiresRestantes, estTourIA)
+
+    print("******* Bascule dans le game *****")
+    jeu.echiquier.afficher()
+
+    while not jeu.estFini():
+        if jeu.estTourIA: #Partie non fonctionnelle
+            print("*******IA*******")
+            score, coup = valMax(jeu, -math.inf, math.inf)
+            if jeu.initialisationFinie:
+                jeu.deplacer(coup[0], coup[1])
+            else:
+                jeu.placer(coup[0], coup[1])
+            jeu.estTourIA = False
+            jeu.echiquier.afficher()
+        else:
+            print("*******VOUS*******")
+            if jeu.initialisationFinie:
+
+                print("Saisie des coordonnées de la pièce à déplacer : \n")
+                coordDepartY, coordDepartX = lireCoordonnees()
+                print()
+
+                print("Saisie des coordonnées de sa future case : \n")
+                coordFinalY, coordFinalX = lireCoordonnees()
+                jeu.deplacer(Coordonnees(coordDepartY, coordDepartX), Coordonnees(coordFinalY, coordFinalX))
+
+            else:
+                print("Voici les pièces restantes à placer : ")
+                print(jeu.piecesBlanchesRestantes)
+                typeAPlacer = lire_choix_utilisateur_intenum("Choisisser la pièce : ", tableauPiecesEnIntEnum("PiecesBlanchesRestantes",jeu.piecesBlanchesRestantes))
+                print("Saisie des coodonnées de la pièce à placer : ")
+                coordDepartY, coordDepartX = lireCoordonnees()
+
+                pieceAPlacer = Piece(Type(typeAPlacer), Couleur.Blanc)
+                
+                jeu.placer(pieceAPlacer, Coordonnees(coordDepartX, coordDepartY))
+            jeu.estTourIA = True
+            jeu.echiquier.afficher()               
+                
+
+                
+
+
+
+
     #return temporaire pour gérer les tests
-    return jeu
+    # return jeu
 
 
 if __name__ == '__main__':
@@ -601,8 +661,8 @@ if __name__ == '__main__':
         UTILISER_SYMBOLES_DE_PIECES_UNICODE = False
 
     # Exemple de calculs de coups valides (code temporaire)
-    jeu = jouerPartie()
-    tour = Piece(Type.Tour, Couleur.Blanc)
+    jouerPartie()
+    """ tour = Piece(Type.Tour, Couleur.Blanc)
     cavalier = Piece(Type.Cavalier, Couleur.Noir)
     jeu.placer(tour, (0, 0))
 
@@ -622,4 +682,4 @@ if __name__ == '__main__':
     print('Coups pour (2, 0)')
     printi(jeu.echiquier.generer_coups_possibles(Coordonnees(2, 0)))
     print('Coups pour (2,3)')
-    printi(jeu.echiquier.generer_coups_possibles(Coordonnees(2,3)))
+    printi(jeu.echiquier.generer_coups_possibles(Coordonnees(2,3))) """
