@@ -635,7 +635,7 @@ def jouerPartie():
 
                 pieceAPlacer = Piece(Type(typeAPlacer), Couleur.Blanc)
                 
-                jeu.placer(pieceAPlacer, Coordonnees(coordDepartX, coordDepartY))
+                jeu.placer(pieceAPlacer, Coordonnees(coordDepartY, coordDepartX))
             jeu.estTourIA = True
             jeu.echiquier.afficher()               
                 
