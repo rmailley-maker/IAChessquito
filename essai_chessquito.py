@@ -63,6 +63,12 @@ class Couleur(enum.Enum):
     Noir = 1
     Blanc = 2
 
+class Colonnes(enum.IntEnum):
+    A = 0
+    B = 1
+    C = 2
+    D = 3
+
 
 @dataclasses.dataclass(frozen=True)
 class Piece:
@@ -184,7 +190,7 @@ class Echiquier:
 
     def afficher(self) -> None:
         '''Affiche l'échiquier sur la sortie standard.'''
-        print("    0   1   2   3")
+        print("    A   B   C   D")
         print("  ----------------")
         for y, ligne in enumerate(self.plateau):
             print(f"{y}|", end="")
@@ -570,8 +576,8 @@ def tableauPiecesEnIntEnum(nom, tableau):
     return enum.IntEnum(nom, {f'{elt}' : elt.type.value for elt in tableau})
 
 def lireCoordonnees():
+    x = lire_choix_utilisateur_intenum("Saisissez x: ", Colonnes)
     y = lire_choix_utilisateur_intenum("Saisissez y : ", CoordonneesValides)
-    x = lire_choix_utilisateur_intenum("Saisissez x : ", CoordonneesValides)
     return y, x
 
 def jouerPartie():
