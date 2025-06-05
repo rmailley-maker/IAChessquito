@@ -29,18 +29,80 @@ DIMENSIONS_PLATEAU: int = 4
 #position dans le jeu (typiquement, une Coordonnee ou un tuple (int, int)).
 #'''
 
+class Colonne(enum.IntEnum):
+    '''Représente une colonne de l'échiquier dans sa représentation algébrique.'''
+    A = 0
+    B = 1
+    C = 2
+    D = 3
+
+    @classmethod
+    def creer_par_lettre(cls, lettre: str) -> 'Colonne':
+        '''Crée une Colonne en utilisant sa composante algébrique.'''
+        return Colonne('abcd'.find(lettre.lower()))
+
+    def __repr__(self):
+        return 'abcd'[self.value]
+
+class Traverse(enum.IntEnum):
+    '''Représente une traverse de l'échiquier dans sa représentation algébrique.
+
+    On remarquera que comme sémantiquement les indices commencent à 1, il y a
+    de-facto un décallage avec l'indiçage d'une liste commançant à zéro.
+
+    Ainsi, il a été décidé d'inverser l'indiçage par rapport à l'implantation
+    de Plateau pour que le Plateau représente l'état du jeu avec l'origine
+    (0, 0) située en haut à gauche.
+    La sémantique inversée de Traverse permet d'inverser le sens des traverses
+    et de traiter les Coordonnees comme si l'origine (0, 0), (en fait a1),
+    se situait en bas à gauche, comme sur un vrai plateau de jeu d'échecs.
+    '''
+    UN = 3
+    DEUX = 2
+    TROIS = 1
+    QUATRE = 0
+
+    @classmethod
+    def creer_par_nombre(cls, nombre: int) -> 'Traverse':
+        '''Crée une Traverse en utilisant sa composante algébrique.'''
+        return Traverse(DIMENSIONS_PLATEAU - int(nombre))
+
+    def __repr__(self):
+        return '4321'[self.value]
+
 @dataclasses.dataclass(frozen=True)
 class Coordonnees:
-    '''Représente une position sur l'échiquier par le couple y, x.
+    '''Représente une position d'échiquier par le couple (Colonne, Traverse).
 
-    Cette classe permet aussi l'accès aux composantes y et x par un indexage
-    similaire à celui d'un tuple (y, x).
+    Cette classe représente des coordonnées sur un plateau de jeu d'échecs en
+    utilisant la notation algébrique (a1, f3, etc) mais permet aussi l'accès
+    à ses composantes par un indexage similaire à celui d'un tuple
+    (Traverse, Colonne), ce qui correspond à l'implantation de l'indexage de
+    Plateau sous forme de liste 2D.
     '''
-    y: int
-    x: int
+    colonne: Colonne
+    traverse: Traverse
 
-    def __getitem__(self, i: int) -> int:
-        return dataclasses.astuple(self)[i]
+    @classmethod
+    def creer_par_notation(cls, notation_algebrique: str) -> 'Coordonnees':
+        '''Crée une Coordonnees en utilisant sa notation algébrique.'''
+        return Coordonnees(
+                Colonne.creer_par_lettre(notation_algebrique[0]),
+                Traverse.creer_par_nombre(int(notation_algebrique[1])))
+
+    def __getitem__(self, i: int) -> Colonne | Traverse:
+        '''Extrait une composante par indiçage sur (Traverse, Colonne).'''
+        match i:
+            case 0:
+                return self.traverse
+            case 1:
+                return self.colonne
+            case _:
+                raise IndexError('Coordonnees ne peut être indexée que par 0 '
+                                 'ou 1 en tant que tuple (Traverse, Colonne).')
+
+    def __repr__(self):
+        return f"{self.colonne!r}{self.traverse!r}"
 
 Position = Coordonnees | typing.Tuple[int, int]
 
@@ -63,13 +125,6 @@ class Couleur(enum.Enum):
     '''Couleur d'une pièce d'échecs.'''
     Noir = 1
     Blanc = 2
-
-class Colonnes(enum.IntEnum):
-    A = 0
-    B = 1
-    C = 2
-    D = 3
-
 
 @dataclasses.dataclass(frozen=True)
 class Piece:
@@ -114,7 +169,8 @@ def position_vers_coordonnees(position: Position) -> Coordonnees:
     '''Fonction de conversion d'une Position en une Coordonnees.'''
     if isinstance(position, Coordonnees):
         return position
-    return Coordonnees(*position)
+    # On est en présence d'un tuple (Traverse, Colonne).
+    return Coordonnees(Colonne(position[1]), Traverse(position[0]))
 
 def printi(iterator: typing.Iterator) -> None:
     '''Fonction permettant l'affichage d'un iterateur sous forme de liste.'''
@@ -156,13 +212,16 @@ class CoupIllegal(CoupInvalide):
 # Une case de l'échiquier comporte une pièce ou est vide (None).
 Case = Piece | None
 
-# Le plateau de jeu de l'échiquier est un tableau 2D de Cases.
+# Le plateau de jeu de l'échiquier est une liste 2D de Cases.
+# Le premier indice i de la liste correspond à la (4-i)-ième traverse
+# du plateau (voir la correspondance inversée dans l'Enum Traverse) et
+# le deuxième indice j de la liste correspond à la j-ième colonne du plateau
+# (voir la correspondance dans l'Enum Colonne), dans le sens alphabétique.
 Plateau = typing.List[typing.List[Case]]
 
 @dataclasses.dataclass
 class Echiquier:
-    '''
-    Classe représentant un échiquier et calculant les coups possibles.
+    '''Classe représentant un échiquier et calculant les coups possibles.
 
     Cette classe permet l'accès aux pièces du jeu en utilisant un indexage avec
     une `Position` mais on lui préfèrera l'usage de méthodes comme `placer` ou
@@ -181,24 +240,27 @@ class Echiquier:
 
     def __getitem__(self, position: Position) -> Case:
         coordonnees = position_vers_coordonnees(position)
-        return self.plateau[coordonnees.y][coordonnees.x]
+        return self.plateau[coordonnees.traverse][coordonnees.colonne]
 
     def __setitem__(self, position: Position, case: Case) -> None:
         coordonnees = position_vers_coordonnees(position)
-        self.plateau[coordonnees.y][coordonnees.x] = case
+        self.plateau[coordonnees.traverse][coordonnees.colonne] = case
 
     def afficher(self) -> None:
         '''Affiche l'échiquier sur la sortie standard.'''
-        print("    A   B   C   D")
-        print("  ----------------")
         for y, ligne in enumerate(self.plateau):
-            print(f"{y}|", end="")
+            print(f"{DIMENSIONS_PLATEAU - y}|", end="")
             for case in ligne:
                 if case is None:
                     print(f"  . ", end="")
                 else:
                     print(f" {case}", end="")
             print()
+        print("  ----------------")
+        print("    ", end="")
+        for c in Colonne:
+            print(f"{c.name}   ", end="")
+        print()
 
     def position_est_case_vide(self, position: Position) -> bool:
         '''Retourne si la case correspondant à la position est vide ou non.'''
@@ -233,6 +295,7 @@ class Echiquier:
         if piece is None:
             raise CoupAPartirDeCaseVide(str(position_initiale))
         coups_possibles = self.generer_coups_possibles(position_initiale)
+        position_finale = position_vers_coordonnees(position_finale)
         if position_finale not in coups_possibles:
             raise CoupIllegal(
                     f"{position_finale} n'appartient pas à: {coups_possibles}")
@@ -302,9 +365,7 @@ class Echiquier:
         piece: Case = self[position]
         if piece is None:
             raise CoupAPartirDeCaseVide(str(position))
-        coordonnees_i: Coordonnees = position_vers_coordonnees(position)
-        y_i: int = coordonnees_i.y
-        x_i: int = coordonnees_i.x
+        x_i, y_i = dataclasses.astuple(position_vers_coordonnees(position))
 
         def generer_coups_axiaux(
                 delta_y: int,
@@ -565,18 +626,12 @@ class PremierJoueur(enum.IntEnum):
     IA = 0
     VOUS = 1
 
-class CoordonneesValides(enum.IntEnum):
-    ZERO = 0
-    UN = 1
-    DEUX = 2
-    TROIS = 3
-
 def tableauPiecesEnIntEnum(nom, tableau):
     return enum.IntEnum(nom, {f'{elt}' : elt.type.value for elt in tableau})
 
 def lireCoordonnees():
-    x = lire_choix_utilisateur_intenum("Saisissez x: ", Colonnes)
-    y = lire_choix_utilisateur_intenum("Saisissez y : ", CoordonneesValides)
+    x = lire_choix_utilisateur_intenum("Saisissez x: ", Colonne)
+    y = lire_choix_utilisateur_intenum("Saisissez y : ", Traverse)
     return y, x
 
 def jouerPartie():
