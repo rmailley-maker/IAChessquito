@@ -521,6 +521,8 @@ class Jeu:
     piecesBlanchesRestantes: list[Piece]
     piecesNoiresRestantes: list[Piece]
     estTourIA: bool
+    couleurAdversaire: Couleur
+    couleurIA: Couleur
     nb_pieces: int = 0
     nb_deplacements_sans_prise: int = 0
     initialisationFinie: bool = False
@@ -569,10 +571,16 @@ class Jeu:
         return self.initialisationFinie and \
                 (self.nb_deplacements_sans_prise == 5 or self.nb_pieces == 0)
 
+    def piecesRestantesAdversaires(self) -> list[Piece]:
+        if self.couleurAdversaire == Couleur.Blanc :
+            return self.piecesBlanchesRestantes
+        else :
+            return self.piecesNoiresRestantes
+
 type Score = float
 
 def gagner(jeu: Jeu) -> Score:
-    """ A COMPLETER """
+    score = 0
     return 3.0
 
 def valMax(
@@ -649,6 +657,10 @@ class PremierJoueur(enum.IntEnum):
     IA = 0
     VOUS = 1
 
+class CouleursDisponibles(enum.IntEnum):
+    BLANC = 0
+    NOIR = 1
+
 def tableauPiecesEnIntEnum(nom: str, tableau: list[Piece]) -> enum.IntEnum:
     return enum.IntEnum(nom, {f'{elt}' : elt.type.value for elt in tableau})
 
@@ -688,6 +700,10 @@ def jouerPartie() -> None:
     reponse = lire_choix_utilisateur_intenum(
             "Qui commence en premier ?",
             PremierJoueur)
+    
+    couleur = lire_choix_utilisateur_intenum(
+            "Quelle couleur de pièces choisissez-vous ?",
+            CouleursDisponibles)
 
     #Peu importe les versions, il y a toujours ces 3 mêmes pièces
     piecesBlanchesRestantes = [
@@ -711,10 +727,20 @@ def jouerPartie() -> None:
 
     estTourIA = reponse == PremierJoueur.IA
 
+    match couleur :
+        case CouleursDisponibles.BLANC :
+            couleurAdversaire = Couleur.Blanc
+            couleurIA = Couleur.Noir
+        case CouleursDisponibles.NOIR:
+            couleurAdversaire = Couleur.Noir
+            couleurIA = Couleur.Blanc
+
     jeu = Jeu(Echiquier.creer_vierge(),
               piecesBlanchesRestantes,
               piecesNoiresRestantes,
-              estTourIA)
+              estTourIA,
+              couleurAdversaire,
+              couleurIA)
 
     print("******* Bascule dans le game *****")
     jeu.echiquier.afficher()
@@ -746,27 +772,20 @@ def jouerPartie() -> None:
 
             else:
                 print("Voici les pièces restantes à placer : ")
-                print(jeu.piecesBlanchesRestantes)
+                print(jeu.piecesRestantesAdversaires())
                 typeAPlacer = lire_choix_utilisateur_intenum(
                         "Choisisser la pièce : ",
                         tableauPiecesEnIntEnum(
                             "PiecesBlanchesRestantes",
-                            jeu.piecesBlanchesRestantes))
+                            jeu.piecesRestantesAdversaires()))
                 print("Saisie des coodonnées de la pièce à placer : ")
                 coordDepart = lireCoordonnees()
 
-                pieceAPlacer = Piece(Type(typeAPlacer), Couleur.Blanc)
+                pieceAPlacer = Piece(Type(typeAPlacer), jeu.couleurAdversaire)
                 
                 jeu.placer(pieceAPlacer, Coordonnees.creer_par_notation(coordDepart))
             jeu.estTourIA = True
             jeu.echiquier.afficher()               
-
-
-
-
-    #return temporaire pour gérer les tests
-    # return jeu
-
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
