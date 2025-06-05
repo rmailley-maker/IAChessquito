@@ -525,7 +525,7 @@ class Jeu:
     nb_deplacements_sans_prise: int = 0
     initialisationFinie: bool = False
 
-    def placer(self, piece: Piece, position: Position) -> Jeu:
+    def placer(self, piece: Piece, position: Position) -> 'Jeu':
         estPieceBlancheRestante = piece in self.piecesBlanchesRestantes
         estPieceNoireRestante = piece in self.piecesNoiresRestantes
         if(estPieceBlancheRestante or estPieceNoireRestante) :
@@ -544,7 +544,7 @@ class Jeu:
 
     def deplacer(self,
                  position_initiale: Position,
-                 position_finale: Position) -> Jeu:
+                 position_finale: Position) -> 'Jeu':
         self.echiquier.deplacer(position_initiale, position_finale)
         # TODO: retourner un nouveau Jeu modifié
         return self
