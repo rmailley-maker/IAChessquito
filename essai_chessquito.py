@@ -30,7 +30,7 @@ DIMENSIONS_PLATEAU: int = 4
 #'''
 
 class Colonne(enum.IntEnum):
-    '''Représente une colonne de l'échiquier dans sa représentation algébrique.'''
+    """Représente une colonne de l'échiquier dans sa représentation algébrique."""
     A = 0
     B = 1
     C = 2
@@ -38,17 +38,17 @@ class Colonne(enum.IntEnum):
 
     @classmethod
     def creer_par_lettre(cls, lettre: str) -> 'Colonne':
-        '''Crée une Colonne en utilisant sa composante algébrique.'''
+        """Crée une Colonne en utilisant sa composante algébrique."""
         return Colonne('abcd'.find(lettre.lower()))
 
     def __repr__(self):
         return 'abcd'[self.value]
 
 class Traverse(enum.IntEnum):
-    '''Représente une traverse de l'échiquier dans sa représentation algébrique.
+    """Représente une traverse de l'échiquier dans sa représentation algébrique.
 
     On remarquera que comme sémantiquement les indices commencent à 1, il y a
-    de-facto un décallage avec l'indiçage d'une liste commançant à zéro.
+    de-facto un décalage avec l'indiçage d'une liste commençant à zéro.
 
     Ainsi, il a été décidé d'inverser l'indiçage par rapport à l'implantation
     de Plateau pour que le Plateau représente l'état du jeu avec l'origine
@@ -56,7 +56,7 @@ class Traverse(enum.IntEnum):
     La sémantique inversée de Traverse permet d'inverser le sens des traverses
     et de traiter les Coordonnees comme si l'origine (0, 0), (en fait a1),
     se situait en bas à gauche, comme sur un vrai plateau de jeu d'échecs.
-    '''
+    """
     UN = 3
     DEUX = 2
     TROIS = 1
@@ -64,7 +64,7 @@ class Traverse(enum.IntEnum):
 
     @classmethod
     def creer_par_nombre(cls, nombre: int) -> 'Traverse':
-        '''Crée une Traverse en utilisant sa composante algébrique.'''
+        """Crée une Traverse en utilisant sa composante algébrique."""
         return Traverse(DIMENSIONS_PLATEAU - int(nombre))
 
     def __repr__(self):
@@ -72,26 +72,26 @@ class Traverse(enum.IntEnum):
 
 @dataclasses.dataclass(frozen=True)
 class Coordonnees:
-    '''Représente une position d'échiquier par le couple (Colonne, Traverse).
+    """Représente une position d'échiquier par le couple (Colonne, Traverse).
 
     Cette classe représente des coordonnées sur un plateau de jeu d'échecs en
     utilisant la notation algébrique (a1, f3, etc) mais permet aussi l'accès
     à ses composantes par un indexage similaire à celui d'un tuple
     (Traverse, Colonne), ce qui correspond à l'implantation de l'indexage de
     Plateau sous forme de liste 2D.
-    '''
+    """
     colonne: Colonne
     traverse: Traverse
 
     @classmethod
     def creer_par_notation(cls, notation_algebrique: str) -> 'Coordonnees':
-        '''Crée une Coordonnees en utilisant sa notation algébrique.'''
+        """Crée une Coordonnees en utilisant sa notation algébrique."""
         return Coordonnees(
                 Colonne.creer_par_lettre(notation_algebrique[0]),
                 Traverse.creer_par_nombre(int(notation_algebrique[1])))
 
     def __getitem__(self, i: int) -> Colonne | Traverse:
-        '''Extrait une composante par indiçage sur (Traverse, Colonne).'''
+        """Extrait une composante par indiçage sur (Traverse, Colonne)."""
         match i:
             case 0:
                 return self.traverse
@@ -113,7 +113,7 @@ Position = Coordonnees | tuple[int, int]
 #'''
 
 class Type(enum.IntEnum):
-    '''Type d'une pièce d'échecs.'''
+    """Type d'une pièce d'échecs."""
     Pion = 1
     Cavalier = 2
     Fou = 3
@@ -122,22 +122,22 @@ class Type(enum.IntEnum):
     Roi = 6
 
 class Couleur(enum.IntEnum):
-    '''Couleur d'une pièce d'échecs.'''
+    """Couleur d'une pièce d'échecs."""
     Noir = 1
     Blanc = 2
 
 @dataclasses.dataclass(frozen=True)
 class Piece:
-    '''Pièce du jeu d'échecs, avec joli affichage.'''
+    """Pièce du jeu d'échecs, avec joli affichage."""
     type: Type
     couleur: Couleur
 
     @classmethod
     def creer_par_string(cls, string: str) -> "Piece":
-        '''Instancie une Piece à partir d'une chaîne de caractères.
+        """Instancie une Piece à partir d'une chaîne de caractères.
 
         DOIT LANCER UNE EXCEPTION (LAQUELLE?).
-        '''
+        """
         raise NotImplementedError
 
     def __repr__(self) -> str:
@@ -166,14 +166,14 @@ class Piece:
 #'''
 
 def position_vers_coordonnees(position: Position) -> Coordonnees:
-    '''Fonction de conversion d'une Position en une Coordonnees.'''
+    """Fonction de conversion d'une Position en une Coordonnees."""
     if isinstance(position, Coordonnees):
         return position
     # On est en présence d'un tuple (Traverse, Colonne).
     return Coordonnees(Colonne(position[1]), Traverse(position[0]))
 
 def printi(iterator: typing.Iterator) -> None:
-    '''Fonction permettant l'affichage d'un iterateur sous forme de liste.'''
+    """Fonction permettant l'affichage d'un iterateur sous forme de liste."""
     print(list(iterator))
 
 
@@ -184,30 +184,30 @@ def printi(iterator: typing.Iterator) -> None:
 #'''
 
 class CaseDejaOccupee(Exception):
-    '''
+    """
     Exception lancée lors d'une tentative de placement d'une pièce sur
     une case déjà occupée de l'échiquier (lors d'une initialisation de partie).
-    '''
+    """
 
 class CoupInvalide(Exception):
-    '''
+    """
     Classe mère des exceptions pour les coups invalides.
     Généralement utilisée à travers une levée d'exception d'une de ses classes
     filles que son CoupAPartirDeCaseVide et CoupIllegal.
-    '''
+    """
 
 class CoupAPartirDeCaseVide(CoupInvalide):
-    '''
+    """
     Exception lancée lors d'une tentative détermination de coup à partir d'une
     case vide.
-    '''
+    """
 
 class CoupIllegal(CoupInvalide):
-    '''
+    """
     Exception lancée lors d'une tentative de déplacement d'une pièce sur
     une case ne faisant pas partie de son ensemble de cases destination
     authorisées (le déplacement viole les règles de jeu).
-    '''
+    """
 
 # Une case de l'échiquier comporte une pièce ou est vide (None).
 Case = Piece | None
@@ -221,18 +221,18 @@ Plateau = list[list[Case]]
 
 @dataclasses.dataclass
 class Echiquier:
-    '''Classe représentant un échiquier et calculant les coups possibles.
+    """Classe représentant un échiquier et calculant les coups possibles.
 
     Cette classe permet l'accès aux pièces du jeu en utilisant un indexage avec
     une `Position` mais on lui préfèrera l'usage de méthodes comme `placer` ou
     `deplacer` qui lancent des exceptions en cas de modifications de
     l'échiquier qui violent les règles du jeu.
-    '''
+    """
     plateau: Plateau
 
     @classmethod
     def creer_vierge(cls) -> "Echiquier":
-        '''Crée un nouvel échiquier ne contenant aucune pièce.'''
+        """Crée un nouvel échiquier ne contenant aucune pièce."""
         plateau: Plateau = []
         for i in range(DIMENSIONS_PLATEAU):
             plateau.append([None] * DIMENSIONS_PLATEAU)
@@ -247,7 +247,7 @@ class Echiquier:
         self.plateau[coordonnees.traverse][coordonnees.colonne] = case
 
     def afficher(self) -> None:
-        '''Affiche l'échiquier sur la sortie standard.'''
+        """Affiche l'échiquier sur la sortie standard."""
         for y, ligne in enumerate(self.plateau):
             print(f"{DIMENSIONS_PLATEAU - y}|", end="")
             for case in ligne:
@@ -263,15 +263,15 @@ class Echiquier:
         print()
 
     def position_est_case_vide(self, position: Position) -> bool:
-        '''Retourne si la case correspondant à la position est vide ou non.'''
+        """Retourne si la case correspondant à la position est vide ou non."""
         return self[position] is None
 
     def placer(self, piece: Piece, position: Position) -> None:
-        '''Place une nouvelle pièce sur l'échiquier à la position indiquée.
+        """Place une nouvelle pièce sur l'échiquier à la position indiquée.
 
         Si l'échiquier possède déjà une pièce à la position donnée, cette
         méthode lance une exception `CaseDejaOccupee`.
-        '''
+        """
         if not self.position_est_case_vide(position):
             raise CaseDejaOccupee(f"{position}: {self[position]}")
         self[position] = piece
@@ -280,7 +280,7 @@ class Echiquier:
             self,
             position_initiale: Position,
             position_finale :Position) -> None:
-        '''Déplace une pièce sur l'échiquier d'une position à l'autre.
+        """Déplace une pièce sur l'échiquier d'une position à l'autre.
 
         Cette méthode peut échouer en lançant une exception `CoupInvalide`.
 
@@ -290,7 +290,7 @@ class Echiquier:
         Si le déplacement final ne constitue pas un coup jouable par la pièce
         se trouvant sur la position initiale, cette méthode lance une exception
         `CoupIllegal`.
-        '''
+        """
         piece: Case = self[position_initiale]
         if piece is None:
             raise CoupAPartirDeCaseVide(str(position_initiale))
@@ -302,18 +302,19 @@ class Echiquier:
         self[position_finale] = piece
         self[position_initiale] = None
 
-    def indice_est_dans_echiquier(self, i: int) -> bool:
-        '''
+    @staticmethod
+    def indice_est_dans_echiquier(i: int) -> bool:
+        """
         Retourne vrai si i est un indice utilisable comme composante d'une
         `Position`, faux sinon.
-        '''
+        """
         return 0 <= i < DIMENSIONS_PLATEAU
 
     def position_est_dans_echiquier(self, position: Position) -> bool:
-        '''
+        """
         Retourne vrai si la position donnée appartient à l'échiquier,
         faux sinon.
-        '''
+        """
         # Note 1: ici on peut appliquer map sur position qui peut être un tuple
         #         ou une Coordonnees car les deux sont itérables: en effet,
         #         Coordonnees implante __getitem__ donc est itérable pour des
@@ -333,10 +334,10 @@ class Echiquier:
             self,
             position1: Position,
             position2: Position) -> bool:
-        '''
+        """
         Retourne vrai si les deux pièces aux positions indiquéés sont de même
         couleur, faux sinon.
-        '''
+        """
         if not self.position_est_dans_echiquier(position1) or \
                 not self.position_est_dans_echiquier(position2):
             return False
@@ -352,10 +353,10 @@ class Echiquier:
     def positions_sont_ennemies(
             self, position1: Position,
             position2: Position) -> bool:
-        '''
+        """
         Retourne vrai si les deux pièces aux positions indiquéés sont de
         couleurs différentes, faux sinon.
-        '''
+        """
         if not self.position_est_dans_echiquier(position1) or \
                 not self.position_est_dans_echiquier(position2):
             return False
@@ -364,13 +365,13 @@ class Echiquier:
     def generer_coups_possibles(
             self,
             position: Position) -> typing.Iterator[Coordonnees]:
-        '''
+        """
         Retourne un générateur contenant tous les coups possibles pour une
         pièce se trouvant à la position indiquée.
 
         Si aucune pièce ne se trouve sur la position initiale, cette méthode
         lance une exception `CoupAPartirDeCaseVide`.
-        '''
+        """
         piece: Case = self[position]
         if piece is None:
             raise CoupAPartirDeCaseVide(str(position))
@@ -379,13 +380,13 @@ class Echiquier:
         def generer_coups_axiaux(
                 delta_y: int,
                 delta_x: int) -> typing.Iterator[Position]:
-            '''
+            """
             Génère les coups en avançant par ajout de delta_y et delta_x
             successifs sur les composantes de la position de départ, formant
             un déplacement selon un axe. La génération s'arrête lors de la
             sortie de l'échiquier, de la rencontre d'une pièce amie ou de la
             rencontre d'une pièce ennemie.
-            '''
+            """
             for i in range(1, DIMENSIONS_PLATEAU):
                 coup: Position = (y_i + (i * delta_y), x_i + (i * delta_x))
                 if not self.position_est_dans_echiquier(coup):
@@ -478,7 +479,7 @@ IntEnumSubType = typing.TypeVar('IntEnumSubType', bound=enum.IntEnum)
 def lire_choix_utilisateur_intenum(
         message: str,
         intenum_choix: type[IntEnumSubType]) -> IntEnumSubType:
-    '''Demande à l'utilisateur de faire un choix sur l'entrée standard.
+    """Demande à l'utilisateur de faire un choix sur l'entrée standard.
 
     Cette fonction crée une liste de choix possibles à partir d'une énumération
     entière et demande à l'utilisateur d'entrer un nombre représentant une des
@@ -486,7 +487,7 @@ def lire_choix_utilisateur_intenum(
     La fonction est bloquante et questionne l'utilisateur tant que celui-ci
     n'a pas tapé une des valeurs entières de l'énumération, envoyé un caractère
     de fin de fichier ou un signal d'interruption clavier.
-    '''
+    """
     liste_choix = ' / '.join([f"{x.name} = {x.value}" for x in intenum_choix])
     while True:
         try:
@@ -673,7 +674,7 @@ class CouleursDisponibles(enum.IntEnum):
     BLANC = 0
     NOIR = 1
 
-def tableauPiecesEnIntEnum(nom: str, tableau: list[Piece]) -> enum.IntEnum:
+def tableauPiecesEnIntEnum(nom: str, tableau: list[Piece]) -> type[enum.IntEnum]:
     return enum.IntEnum(nom, {f'{elt}' : elt.type.value for elt in tableau})
 
 
