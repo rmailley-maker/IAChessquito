@@ -3,9 +3,9 @@ import dataclasses
 import enum
 import functools
 import itertools
+import math
 import typing
 import sys
-import math
 
 
 ## config.py
@@ -104,7 +104,7 @@ class Coordonnees:
     def __repr__(self):
         return f"{self.colonne!r}{self.traverse!r}"
 
-Position = Coordonnees | typing.Tuple[int, int]
+Position = Coordonnees | tuple[int, int]
 
 
 ## piece.py
@@ -133,7 +133,7 @@ class Piece:
     couleur: Couleur
 
     @classmethod
-    def a_partir_d_une_string(cls, string: str) -> "Piece":
+    def creer_par_string(cls, string: str) -> "Piece":
         '''Instancie une Piece à partir d'une chaîne de caractères.
 
         DOIT LANCER UNE EXCEPTION (LAQUELLE?).
@@ -217,7 +217,7 @@ Case = Piece | None
 # du plateau (voir la correspondance inversée dans l'Enum Traverse) et
 # le deuxième indice j de la liste correspond à la j-ième colonne du plateau
 # (voir la correspondance dans l'Enum Colonne), dans le sens alphabétique.
-Plateau = typing.List[typing.List[Case]]
+Plateau = list[list[Case]]
 
 @dataclasses.dataclass
 class Echiquier:
@@ -518,8 +518,8 @@ class Jeu:
         Dans cette classe, on conserve les variables nécessaires au déroulement du jeu.
     """
     echiquier: Echiquier
-    piecesBlanchesRestantes: typing.List[Piece]
-    piecesNoiresRestantes: typing.List[Piece]
+    piecesBlanchesRestantes: list[Piece]
+    piecesNoiresRestantes: list[Piece]
     estTourIA: bool
     nb_pieces: int = 0
     nb_deplacements_sans_prise: int = 0
