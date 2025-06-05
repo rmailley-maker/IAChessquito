@@ -314,9 +314,18 @@ class Echiquier:
         Retourne vrai si la position donnée appartient à l'échiquier,
         faux sinon.
         '''
-        coord = position_vers_coordonnees(position)
-        return self.indice_est_dans_echiquier(coord.x) and \
-               self.indice_est_dans_echiquier(coord.y)
+        # Note 1: ici on peut appliquer map sur position qui peut être un tuple
+        #         ou une Coordonnees car les deux sont itérables: en effet,
+        #         Coordonnees implante __getitem__ donc est itérable pour des
+        #         raisons historiques (__getitem__ prédate __iter__).
+        # Note 2: on préfèrera de toute façon utiliser un tuple ici plutôt
+        #         qu'une Coordonnees puisque ces dernières sont sécurisées et
+        #         ne permettent pas de sortir de l'échiquier puisque les
+        #         composantes sont implantées sous forme d'énumérations,
+        #         rendant l'appel à cette fonction inutile.
+        # Note 3: on retrouve ici un problème classique de non-composabilité
+        #         entre exceptions et fonctions de filtrage fonctionnelles.
+        return all(map(self.indice_est_dans_echiquier, position))
 
     # TODO: supprimer la vérification dans echequier en vérifiant
     #       plus en amont dans le code ?
