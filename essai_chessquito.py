@@ -649,6 +649,9 @@ class PremierJoueur(enum.IntEnum):
     IA = 0
     VOUS = 1
 
+def tableauPiecesEnIntEnum(nom: str, tableau: list[Piece]) -> enum.IntEnum:
+    return enum.IntEnum(nom, {f'{elt}' : elt.type.value for elt in tableau})
+
 def lireCoordonnees() -> tuple[Traverse, Colonne]:
     x = lire_choix_utilisateur_intenum("Saisissez x: ", Colonne)
     y = lire_choix_utilisateur_intenum("Saisissez y : ", Traverse)
@@ -724,11 +727,13 @@ def jouerPartie() -> None:
                 print(jeu.piecesBlanchesRestantes)
                 typeAPlacer = lire_choix_utilisateur_intenum(
                         "Choisisser la pièce : ",
-                        Type)
+                        tableauPiecesEnIntEnum(
+                            "PiecesBlanchesRestantes",
+                            jeu.piecesBlanchesRestantes))
                 print("Saisie des coodonnées de la pièce à placer : ")
                 coordDepartY, coordDepartX = lireCoordonnees()
 
-                pieceAPlacer = Piece(typeAPlacer, Couleur.Blanc)
+                pieceAPlacer = Piece(Type(typeAPlacer), Couleur.Blanc)
 
                 jeu.placer(
                         pieceAPlacer,
