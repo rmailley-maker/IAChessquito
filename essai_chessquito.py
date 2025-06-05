@@ -363,7 +363,7 @@ class Echiquier:
 
     def generer_coups_possibles(
             self,
-            position: Position) -> typing.Iterator[Position]:
+            position: Position) -> typing.Iterator[Coordonnees]:
         '''
         Retourne un générateur contenant tous les coups possibles pour une
         pièce se trouvant à la position indiquée.
@@ -453,21 +453,18 @@ class Echiquier:
                         for y in (-1, 0, +1)
                         if (x, y) != (0, 0))))
 
-        match piece.type:
-            case Type.Pion:
-                return generer_coups_pion()
-            case Type.Cavalier:
-                return generer_coups_cavalier()
-            case Type.Fou:
-                return generer_coups_fou()
-            case Type.Tour:
-                return generer_coups_tour()
-            case Type.Dame:
-                return itertools.chain(
-                        generer_coups_fou(),
-                        generer_coups_tour())
-            case Type.Roi:
-                return generer_coups_roi()
+        return map(lambda item: Coordonnees(Colonne(item[1]),
+                                            Traverse(item[0])),
+                   {
+                       Type.Pion: generer_coups_pion(),
+                       Type.Cavalier: generer_coups_cavalier(),
+                       Type.Fou: generer_coups_fou(),
+                       Type.Tour: generer_coups_tour(),
+                       Type.Dame: itertools.chain(
+                           generer_coups_fou(),
+                           generer_coups_tour()),
+                       Type.Roi: generer_coups_roi()
+                   }[piece.type])
 
 
 ## io.py
