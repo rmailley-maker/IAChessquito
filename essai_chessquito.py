@@ -581,7 +581,19 @@ type Score = float
 
 def gagner(jeu: Jeu) -> Score:
     score = 0
-    return 3.0
+    if jeu.estTourIA : 
+        couleur = jeu.couleurIA
+    else :
+        couleur = jeu.couleurAdversaire
+    for i in range(DIMENSIONS_PLATEAU):
+        for j in range(DIMENSIONS_PLATEAU):
+            if not jeu.echiquier.position_est_case_vide((i,j)) :
+                piece = jeu.echiquier[(i,j)]
+                if piece.couleur == couleur :
+                    score += piece.type
+                else :
+                    score -= piece.type
+    return score
 
 def valMax(
         jeu: Jeu,
@@ -839,5 +851,7 @@ if __name__ == '__main__':
             Coordonnees(Colonne.D, Traverse.DEUX)))
         print('Coups pour c2')
         printi(echiquier.generer_coups_possibles((2, 2)))
+
+
 
     jouerPartie()
