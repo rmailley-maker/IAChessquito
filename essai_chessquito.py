@@ -652,10 +652,33 @@ class PremierJoueur(enum.IntEnum):
 def tableauPiecesEnIntEnum(nom: str, tableau: list[Piece]) -> enum.IntEnum:
     return enum.IntEnum(nom, {f'{elt}' : elt.type.value for elt in tableau})
 
-def lireCoordonnees() -> tuple[Traverse, Colonne]:
-    x = lire_choix_utilisateur_intenum("Saisissez x: ", Colonne)
-    y = lire_choix_utilisateur_intenum("Saisissez y : ", Traverse)
-    return y, x
+
+def lireCoordonnees():
+    colonnesValides = ['a', 'b', 'c', 'd']
+    traversesValides = ['1', '2', '3', '4']
+    while True:
+        try:
+            choix_coordonnes= str(input()).replace(" ", "").lower()
+            if len(choix_coordonnes) != 2:
+                print("Nombre de caractères différents de 2.")
+                continue
+            colonne = choix_coordonnes[0]
+            traverse = choix_coordonnes[1]
+            if colonne not in colonnesValides or traverse not in traversesValides:
+                print('Erreur: la valeur entrée ne fait pas partie '
+                      'des choix possibles.')
+                continue
+            return choix_coordonnes
+        except ValueError:
+            print("Erreur: la valeur entrée n'est pas entière.")
+        except EOFError:
+            print('\nCaractère de fin de fichier lu.'
+                  "Fin d'exécution du programme.")
+            sys.exit(0)
+        except KeyboardInterrupt:
+            print("\nSignal d'interruption reçu."
+                  "Fin d'exécution du programme.")
+            sys.exit(0)
 
 def jouerPartie() -> None:
     version = lire_choix_utilisateur_intenum(
@@ -714,13 +737,12 @@ def jouerPartie() -> None:
             if jeu.initialisationFinie:
 
                 print("Saisie des coordonnées de la pièce à déplacer : \n")
-                coordDepartY, coordDepartX = lireCoordonnees()
+                coordDepart = lireCoordonnees()
                 print()
 
                 print("Saisie des coordonnées de sa future case : \n")
-                coordFinalY, coordFinalX = lireCoordonnees()
-                jeu.deplacer(Coordonnees(coordDepartX, coordDepartY),
-                             Coordonnees(coordFinalX, coordFinalY))
+                coordFinal = lireCoordonnees()
+                jeu.deplacer(Coordonnees.creer_par_notation(coordDepart), Coordonnees.creer_par_notation(coordFinal))
 
             else:
                 print("Voici les pièces restantes à placer : ")
@@ -731,15 +753,13 @@ def jouerPartie() -> None:
                             "PiecesBlanchesRestantes",
                             jeu.piecesBlanchesRestantes))
                 print("Saisie des coodonnées de la pièce à placer : ")
-                coordDepartY, coordDepartX = lireCoordonnees()
+                coordDepart = lireCoordonnees()
 
                 pieceAPlacer = Piece(Type(typeAPlacer), Couleur.Blanc)
-
-                jeu.placer(
-                        pieceAPlacer,
-                        Coordonnees(coordDepartX, coordDepartY))
+                
+                jeu.placer(pieceAPlacer, Coordonnees.creer_par_notation(coordDepart))
             jeu.estTourIA = True
-            jeu.echiquier.afficher()
+            jeu.echiquier.afficher()               
 
 
 
