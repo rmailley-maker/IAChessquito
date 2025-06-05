@@ -21,6 +21,7 @@ import math
 # Ce paramètre peut être désactivé par l'utilisation du paramètre de commande
 # "--sans-unicode" lors de l'exécution du script principal.
 UTILISER_SYMBOLES_DE_PIECES_UNICODE: bool = True
+DIMENSIONS_PLATEAU: int = 4
 
 ## position.py
 #'''
@@ -170,14 +171,12 @@ class Echiquier:
     '''
     plateau: Plateau
 
-    DIMENSIONS: typing.ClassVar[int] = 4
-
     @classmethod
     def creer_vierge(cls) -> "Echiquier":
         '''Crée un nouvel échiquier ne contenant aucune pièce.'''
         plateau: Plateau = []
-        for i in range(Echiquier.DIMENSIONS):
-            plateau.append([None] * Echiquier.DIMENSIONS)
+        for i in range(DIMENSIONS_PLATEAU):
+            plateau.append([None] * DIMENSIONS_PLATEAU)
         return Echiquier(plateau)
 
     def __getitem__(self, position: Position) -> Case:
@@ -245,7 +244,7 @@ class Echiquier:
         Retourne vrai si i est un indice utilisable comme composante d'une
         `Position`, faux sinon.
         '''
-        return 0 <= i < Echiquier.DIMENSIONS
+        return 0 <= i < DIMENSIONS_PLATEAU
 
     def position_est_dans_echiquier(self, position: Position) -> bool:
         '''
@@ -317,7 +316,7 @@ class Echiquier:
             sortie de l'échiquier, de la rencontre d'une pièce amie ou de la
             rencontre d'une pièce ennemie.
             '''
-            for i in range(1, Echiquier.DIMENSIONS):
+            for i in range(1, DIMENSIONS_PLATEAU):
                 coup: Position = (y_i + (i * delta_y), x_i + (i * delta_x))
                 if not self.position_est_dans_echiquier(coup):
                     return
