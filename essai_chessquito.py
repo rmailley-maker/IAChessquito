@@ -325,7 +325,7 @@ class Echiquier:
         #         rendant l'appel à cette fonction inutile.
         # Note 3: on retrouve ici un problème classique de non-composabilité
         #         entre exceptions et fonctions de filtrage fonctionnelles.
-        return all(map(self.indice_est_dans_echiquier, position))
+        return all(map(self.indice_est_dans_echiquier, iter(position)))
 
     # TODO: supprimer la vérification dans echequier en vérifiant
     #       plus en amont dans le code ?
