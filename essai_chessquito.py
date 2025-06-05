@@ -722,30 +722,49 @@ if __name__ == '__main__':
             '--sans-unicode',
             help="utilise des lettres latines pour l'affichage des pièces",
             action='store_true')
+    parser.add_argument(
+            "-t",
+            "--test-positions",
+            help="argument permettant de lancer des tests positionnels (à supprimer plus tard)",
+            action='store_true')
     args = parser.parse_args()
     if args.sans_unicode:
         UTILISER_SYMBOLES_DE_PIECES_UNICODE = False
+    if args.test_positions:
+        echiquier = Echiquier.creer_vierge()
+        tour = Piece(Type.Tour, Couleur.Blanc)
+        cavalier = Piece(Type.Cavalier, Couleur.Noir)
 
-    # Exemple de calculs de coups valides (code temporaire)
+        echiquier.placer(tour, Coordonnees.creer_par_notation('a4'))
+        echiquier.placer(cavalier, Coordonnees.creer_par_notation('d2'))
+        echiquier.placer(
+                Piece(Type.Tour, Couleur.Noir),
+                Coordonnees.creer_par_notation('c2'))
+        echiquier.placer(
+                Piece(Type.Pion, Couleur.Noir),
+                Coordonnees.creer_par_notation('c4'))
+        echiquier.placer(
+                Piece(Type.Fou, Couleur.Blanc),
+                Coordonnees.creer_par_notation('a2'))
+        echiquier.placer(
+                Piece(Type.Pion, Couleur.Blanc),
+                Coordonnees.creer_par_notation('c1'))
+        echiquier.placer(
+                Piece(Type.Roi, Couleur.Noir),
+                Coordonnees.creer_par_notation('b2'))
+        echiquier.afficher()
+
+        # Quatre façons d'utiliser une Position avec generer_coups_possibles:
+        print('Coups pour c1')
+        printi(echiquier.generer_coups_possibles(
+            Coordonnees.creer_par_notation('c1')))
+        print('Coups pour a2')
+        printi(echiquier.generer_coups_possibles(
+            Coordonnees(Colonne(0), Traverse(2))))
+        print('Coups pour d2')
+        printi(echiquier.generer_coups_possibles(
+            Coordonnees(Colonne.D, Traverse.DEUX)))
+        print('Coups pour c2')
+        printi(echiquier.generer_coups_possibles((2, 2)))
+
     jouerPartie()
-    """ tour = Piece(Type.Tour, Couleur.Blanc)
-    cavalier = Piece(Type.Cavalier, Couleur.Noir)
-    jeu.placer(tour, (0, 0))
-
-    # print pour vérifier que la tour blanche est bien supprimée de la liste appropriée
-    print(jeu.piecesBlanchesRestantes)
-
-    jeu.placer(cavalier, Coordonnees(2,3))
-    jeu.placer(Piece(Type.Tour, Couleur.Noir),(2, 2))
-    jeu.echiquier.placer(Piece(Type.Pion, Couleur.Noir),(0, 2))
-    jeu.echiquier.placer(Piece(Type.Fou, Couleur.Blanc),(2, 0))
-    jeu.echiquier.placer(Piece(Type.Pion, Couleur.Blanc),Coordonnees(3, 2))
-    jeu.echiquier.placer(Piece(Type.Roi, Couleur.Noir),(2, 1))
-    jeu.echiquier.afficher()
-
-    print('Coups pour (3, 2)')
-    printi(jeu.echiquier.generer_coups_possibles((3, 2)))
-    print('Coups pour (2, 0)')
-    printi(jeu.echiquier.generer_coups_possibles(Coordonnees(2, 0)))
-    print('Coups pour (2,3)')
-    printi(jeu.echiquier.generer_coups_possibles(Coordonnees(2,3))) """
