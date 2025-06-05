@@ -112,7 +112,7 @@ Position = Coordonnees | tuple[int, int]
 #Module contenant le code pour représenter les pièces du jeu.
 #'''
 
-class Type(enum.Enum):
+class Type(enum.IntEnum):
     '''Type d'une pièce d'échecs.'''
     Pion = 1
     Cavalier = 2
@@ -121,7 +121,7 @@ class Type(enum.Enum):
     Dame = 5
     Roi = 6
 
-class Couleur(enum.Enum):
+class Couleur(enum.IntEnum):
     '''Couleur d'une pièce d'échecs.'''
     Noir = 1
     Blanc = 2
@@ -327,7 +327,7 @@ class Echiquier:
         #         entre exceptions et fonctions de filtrage fonctionnelles.
         return all(map(self.indice_est_dans_echiquier, iter(position)))
 
-    # TODO: supprimer la vérification dans echequier en vérifiant
+    # TODO: supprimer la vérification dans echiquier en vérifiant
     #       plus en amont dans le code ?
     def positions_sont_alliees(
             self,
@@ -345,9 +345,9 @@ class Echiquier:
         piece2: Case = self[position2]
         if piece1 is None or piece2 is None:
             return False
-        return piece1.couleur == piece2.couleur
+        return piece1.couleur is piece2.couleur
 
-    # TODO: supprimer la vérification dans echequier en vérifiant
+    # TODO: supprimer la vérification dans echiquier en vérifiant
     #       plus en amont dans le code ?
     def positions_sont_ennemies(
             self, position1: Position,
@@ -525,7 +525,7 @@ class Jeu:
     nb_deplacements_sans_prise: int = 0
     initialisationFinie: bool = False
 
-    def placer(self, piece: Piece, position: Position):
+    def placer(self, piece: Piece, position: Position) -> Jeu:
         estPieceBlancheRestante = piece in self.piecesBlanchesRestantes
         estPieceNoireRestante = piece in self.piecesNoiresRestantes
         if(estPieceBlancheRestante or estPieceNoireRestante) :
@@ -537,18 +537,23 @@ class Jeu:
                 self.piecesBlanchesRestantes.remove(piece)
             else :
                 self.piecesNoiresRestantes.remove(piece)
-        else : 
+        else :
             print("pièce déjà placée")
-        
+        # TODO: retourner un nouveau Jeu modifié
+        return self
 
-    def deplacer(self, position_initiale: Position, position_finale: Position):
+    def deplacer(self,
+                 position_initiale: Position,
+                 position_finale: Position) -> Jeu:
         self.echiquier.deplacer(position_initiale, position_finale)
+        # TODO: retourner un nouveau Jeu modifié
+        return self
 
-    def coupsPossibles(self):
+    def coupsPossibles(self) -> list[tuple[Coordonnees, Coordonnees]]:
         if(self.estFini()):
             return []
         else:
-            resultat = []
+            resultat: list[tuple[Coordonnees, Coordonnees]] = []
             for i in range(4):
                 for j in range(4):
                     # puis calculer les coups possibles selon les déplacements valides de chaque pièces
@@ -560,33 +565,39 @@ class Jeu:
                         # itérer sur les pièces du joueur restantes à placer
             return resultat
 
-    def estFini(self):
-        return self.initialisationFinie and (self.nb_deplacements_sans_prise == 5 or self.nb_pieces == 0)
+    def estFini(self) -> bool:
+        return self.initialisationFinie and \
+                (self.nb_deplacements_sans_prise == 5 or self.nb_pieces == 0)
 
-def gagner(jeu):
+type Score = float
+
+def gagner(jeu: Jeu) -> Score:
     """ A COMPLETER """
-    return 3
+    return 3.0
 
-def valMax( jeu, alpha, beta ) :
-     
+def valMax(
+        jeu: Jeu,
+        alpha: Score,
+        beta: Score) -> tuple[Score, tuple[Coordonnees, Coordonnees] | None]:
     # si c'est un état terminal
     # on retourne le meilleur score obtenu
     score = gagner(jeu)
     if score != 0 :
-        return score, 'f'
+        return score, None
 
     lesCoups = jeu.coupsPossibles()
     # Ou bien il n'y a plus de lesCoups à jouer
     if len(lesCoups)==0 :
-        return 0,'f'
+        return 0, None
 
-    scoreMax = -2
-    coupMax = -1 # i.e. Nimp
-    for coup in lesCoups : 
+    scoreMax = -2.0
+    coupMax = -1.0 # i.e. Nimp
+    for coup in lesCoups :
         coordDebut, coordFin = coup
-        if(jeu.initialisationFinie):   
+        if(jeu.initialisationFinie):
             prochainJeu = jeu.deplacer(coordDebut, coordFin)
-        else: 
+        else:
+            # TODO: corriger l'arité de l'appel de fonction
             prochainJeu = jeu.placer(coordFin)
         score, _  = valMin(prochainJeu,alpha,beta)
         if score > scoreMax :
@@ -597,26 +608,32 @@ def valMax( jeu, alpha, beta ) :
             break
     return scoreMax, coupMax
 
-def valMin( jeu, alpha, beta ) :
+def valMin(
+        jeu: Jeu,
+        alpha: Score,
+        beta: Score) -> tuple[Score, tuple[Coordonnees, Coordonnees] | None]:
     score = gagner(jeu)
     if score != 0 :
-        return score, 'f'
+        return score, None
 
     lesCoups = jeu.coupsPossibles()
     # Ou bien il n'y a plus de lesCoups à jouer
     if len(lesCoups)==0 :
-        return 0,'f'
+        return 0, None
 
-    coupMin = -1 
-    for coup in lesCoups :    
+    coupMin = -1.0
+    for coup in lesCoups :
         coordDebut, coordFin = coup
-        if(jeu.initialisationFinie):   
+        if(jeu.initialisationFinie):
             prochainJeu = jeu.deplacer(coordDebut, coordFin)
-        else: 
+        else:
+            # TODO: corriger l'arité de l'appel de fonction
             prochainJeu = jeu.placer(coordFin)
         score,_= valMax(prochainJeu,alpha,beta)
+        # TODO: définir scoreMin avant de l'utiliser
         if score < scoreMin :
             scoreMin = score
+            # TODO: type de coupMin incompatible avec coup
             coupMin = coup
         beta = min(beta, scoreMin)
         if beta <= alpha :
@@ -632,15 +649,12 @@ class PremierJoueur(enum.IntEnum):
     IA = 0
     VOUS = 1
 
-def tableauPiecesEnIntEnum(nom, tableau):
-    return enum.IntEnum(nom, {f'{elt}' : elt.type.value for elt in tableau})
-
-def lireCoordonnees():
+def lireCoordonnees() -> tuple[Traverse, Colonne]:
     x = lire_choix_utilisateur_intenum("Saisissez x: ", Colonne)
     y = lire_choix_utilisateur_intenum("Saisissez y : ", Traverse)
     return y, x
 
-def jouerPartie():
+def jouerPartie() -> None:
     version = lire_choix_utilisateur_intenum(
             "Quelle version voulez-vous jouer ?",
             Version)
@@ -650,8 +664,14 @@ def jouerPartie():
             PremierJoueur)
 
     #Peu importe les versions, il y a toujours ces 3 mêmes pièces
-    piecesBlanchesRestantes = [Piece(Type.Tour, Couleur.Blanc), Piece(Type.Fou, Couleur.Blanc), Piece(Type.Cavalier, Couleur.Blanc)]
-    piecesNoiresRestantes = [Piece(Type.Tour, Couleur.Noir), Piece(Type.Fou, Couleur.Noir), Piece(Type.Cavalier, Couleur.Noir)]
+    piecesBlanchesRestantes = [
+            Piece(Type.Tour, Couleur.Blanc),
+            Piece(Type.Fou, Couleur.Blanc),
+            Piece(Type.Cavalier, Couleur.Blanc)]
+    piecesNoiresRestantes = [
+            Piece(Type.Tour, Couleur.Noir),
+            Piece(Type.Fou, Couleur.Noir),
+            Piece(Type.Cavalier, Couleur.Noir)]
     match version :
         case Version.REINE :
             piecesBlanchesRestantes.append(Piece(Type.Dame, Couleur.Blanc))
@@ -665,7 +685,10 @@ def jouerPartie():
 
     estTourIA = reponse == PremierJoueur.IA
 
-    jeu = Jeu(Echiquier.creer_vierge(), piecesBlanchesRestantes, piecesNoiresRestantes, estTourIA)
+    jeu = Jeu(Echiquier.creer_vierge(),
+              piecesBlanchesRestantes,
+              piecesNoiresRestantes,
+              estTourIA)
 
     print("******* Bascule dans le game *****")
     jeu.echiquier.afficher()
@@ -675,6 +698,9 @@ def jouerPartie():
             print("*******IA*******")
             score, coup = valMax(jeu, -math.inf, math.inf)
             if jeu.initialisationFinie:
+                if coup is None:
+                    # TODO: meilleur message ?
+                    raise RuntimeError("Partie terminée prématuremment")
                 jeu.deplacer(coup[0], coup[1])
             else:
                 jeu.placer(coup[0], coup[1])
@@ -690,23 +716,25 @@ def jouerPartie():
 
                 print("Saisie des coordonnées de sa future case : \n")
                 coordFinalY, coordFinalX = lireCoordonnees()
-                jeu.deplacer(Coordonnees(coordDepartY, coordDepartX), Coordonnees(coordFinalY, coordFinalX))
+                jeu.deplacer(Coordonnees(coordDepartX, coordDepartY),
+                             Coordonnees(coordFinalX, coordFinalY))
 
             else:
                 print("Voici les pièces restantes à placer : ")
                 print(jeu.piecesBlanchesRestantes)
-                typeAPlacer = lire_choix_utilisateur_intenum("Choisisser la pièce : ", tableauPiecesEnIntEnum("PiecesBlanchesRestantes",jeu.piecesBlanchesRestantes))
+                typeAPlacer = lire_choix_utilisateur_intenum(
+                        "Choisisser la pièce : ",
+                        Type)
                 print("Saisie des coodonnées de la pièce à placer : ")
                 coordDepartY, coordDepartX = lireCoordonnees()
 
-                pieceAPlacer = Piece(Type(typeAPlacer), Couleur.Blanc)
-                
-                jeu.placer(pieceAPlacer, Coordonnees(coordDepartY, coordDepartX))
-            jeu.estTourIA = True
-            jeu.echiquier.afficher()               
-                
+                pieceAPlacer = Piece(typeAPlacer, Couleur.Blanc)
 
-                
+                jeu.placer(
+                        pieceAPlacer,
+                        Coordonnees(coordDepartX, coordDepartY))
+            jeu.estTourIA = True
+            jeu.echiquier.afficher()
 
 
 
@@ -723,9 +751,10 @@ if __name__ == '__main__':
             help="utilise des lettres latines pour l'affichage des pièces",
             action='store_true')
     parser.add_argument(
-            "-t",
-            "--test-positions",
-            help="argument permettant de lancer des tests positionnels (à supprimer plus tard)",
+            '-t',
+            '--test-positions',
+            help='argument permettant de lancer des tests positionnels '
+                 '(à supprimer plus tard)',
             action='store_true')
     args = parser.parse_args()
     if args.sans_unicode:
