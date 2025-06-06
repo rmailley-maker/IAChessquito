@@ -1,0 +1,13 @@
+'''
+Module contenant des variables globales de configuration du projet.
+'''
+
+# Si vrai(par défaut), utilisation de la plage unicode U+1FA00–U+1FA6F pour
+# afficher les pièces dans l'échiquier.
+# Si faux, utilisation de la première lettre de chaque pièce, suivie
+# de la première lettre indiquant la couleur de la pièce pour l'affichage
+# des pièces dans l'échiquier.
+# Ce paramètre peut être désactivé par l'utilisation du paramètre de commande
+# "--sans-unicode" lors de l'exécution du script principal.
+UTILISER_SYMBOLES_DE_PIECES_UNICODE: bool = True
+DIMENSIONS_PLATEAU: int = 4
