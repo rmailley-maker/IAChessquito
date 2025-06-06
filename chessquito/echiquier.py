@@ -287,12 +287,12 @@ class Echiquier:
         return map(lambda item: Coordonnees(Colonne(item[1]),
                                             Traverse(item[0])),
                    {
-                       Type.Pion: generer_coups_pion(),
-                       Type.Cavalier: generer_coups_cavalier(),
-                       Type.Fou: generer_coups_fou(),
-                       Type.Tour: generer_coups_tour(),
-                       Type.Dame: itertools.chain(
+                       Type.PION: generer_coups_pion(),
+                       Type.CAVALIER: generer_coups_cavalier(),
+                       Type.FOU: generer_coups_fou(),
+                       Type.TOUR: generer_coups_tour(),
+                       Type.DAME: itertools.chain(
                            generer_coups_fou(),
                            generer_coups_tour()),
-                       Type.Roi: generer_coups_roi()
+                       Type.ROI: generer_coups_roi()
                    }[piece.type])
