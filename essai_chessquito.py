@@ -30,7 +30,9 @@ DIMENSIONS_PLATEAU: int = 4
 #'''
 
 class Colonne(enum.IntEnum):
-    """Représente une colonne de l'échiquier dans sa représentation algébrique."""
+    """
+    Représente une colonne de l'échiquier dans sa représentation algébrique.
+    """
     A = 0
     B = 1
     C = 2
@@ -45,7 +47,8 @@ class Colonne(enum.IntEnum):
         return 'abcd'[self.value]
 
 class Traverse(enum.IntEnum):
-    """Représente une traverse de l'échiquier dans sa représentation algébrique.
+    """
+    Représente une traverse de l'échiquier dans sa représentation algébrique.
 
     On remarquera que comme sémantiquement les indices commencent à 1, il y a
     de-facto un décalage avec l'indiçage d'une liste commençant à zéro.
@@ -123,8 +126,8 @@ class Type(enum.IntEnum):
 
 class Couleur(enum.IntEnum):
     """Couleur d'une pièce d'échecs."""
-    Noir = 1
-    Blanc = 2
+    Noir = 0
+    Blanc = 1
 
 @dataclasses.dataclass(frozen=True)
 class Piece:
@@ -474,32 +477,55 @@ class Echiquier:
 #standards, entre le code et l'utilisateur du programme.
 #'''
 
-IntEnumSubType = typing.TypeVar('IntEnumSubType', bound=enum.IntEnum)
+IntEnumOuCoordonnees = typing.TypeVar(
+        'IntEnumOuCoordonnees',
+        enum.IntEnum,
+        Coordonnees)
 
-def lire_choix_utilisateur_intenum(
+def lire_choix_utilisateur(
         message: str,
-        intenum_choix: type[IntEnumSubType]) -> IntEnumSubType:
+        type_de_choix: type[IntEnumOuCoordonnees]) -> IntEnumOuCoordonnees:
     """Demande à l'utilisateur de faire un choix sur l'entrée standard.
 
     Cette fonction crée une liste de choix possibles à partir d'une énumération
-    entière et demande à l'utilisateur d'entrer un nombre représentant une des
-    valeurs de cette énumération.
+    entière ou d'une Coordonnees et demande à l'utilisateur de saisir une
+    entrée permettant de construire une des valeurs d'un de ces types.
+
     La fonction est bloquante et questionne l'utilisateur tant que celui-ci
-    n'a pas tapé une des valeurs entières de l'énumération, envoyé un caractère
+    n'a pas tapé une entrée constructible, envoyé un caractère
     de fin de fichier ou un signal d'interruption clavier.
     """
-    liste_choix = ' / '.join([f"{x.name} = {x.value}" for x in intenum_choix])
-    while True:
+    match type_de_choix:
+        case intEnum if issubclass(intEnum, enum.IntEnum):
+            liste_choix = ' / '.join([f"{x.name} = {x.value}"
+                                      for x in type_de_choix])
+            def construire_choix(choix_str):
+                try:
+                    choix_entier = int(choix_str)
+                except ValueError:
+                    print("Erreur: la valeur entrée n'est pas entière.")
+                    return None
+                return type_de_choix(choix_entier)
+        case coordonnees if coordonnees is Coordonnees:
+            liste_choix = 'ex: a1, b3, d2, ...'
+            def construire_choix(choix_str):
+                choix_coordonnees= choix_str.replace(" ", "").lower()
+                if len(choix_coordonnees) != 2:
+                    print("Erreur: nombre de caractères différent de 2.")
+                    return None
+                return Coordonnees.creer_par_notation(choix_coordonnees)
+        case _:
+            raise NotImplementedError('Erreur: impossible de lire '
+                                      'ce type de choix.')
+    choix = None
+    while choix is None:
         try:
             print(f"{message} ({liste_choix}): ", end='')
-            choix_entier = int(input())
-            if choix_entier not in intenum_choix:
-                print('Erreur: la valeur entrée ne fait pas partie '
-                      'des choix possibles.')
-                continue
-            return intenum_choix(choix_entier)
+            choix_str = input()
+            choix = construire_choix(choix_str)
         except ValueError:
-            print("Erreur: la valeur entrée n'est pas entière.")
+            print('Erreur: la valeur entrée ne fait pas partie '
+                  'des choix possibles.')
         except EOFError:
             print('\nCaractère de fin de fichier lu.'
                   "Fin d'exécution du programme.")
@@ -508,6 +534,7 @@ def lire_choix_utilisateur_intenum(
             print("\nSignal d'interruption reçu."
                   "Fin d'exécution du programme.")
             sys.exit(0)
+    return choix
 
 
 ## jeu.py
@@ -670,53 +697,23 @@ class PremierJoueur(enum.IntEnum):
     IA = 0
     VOUS = 1
 
-class CouleursDisponibles(enum.IntEnum):
-    BLANC = 0
-    NOIR = 1
-
-def tableauPiecesEnIntEnum(nom: str, tableau: list[Piece]) -> type[enum.IntEnum]:
+def tableauPiecesEnIntEnum(
+        nom: str,
+        tableau: list[Piece]) -> type[enum.IntEnum]:
     return enum.IntEnum(nom, {f'{elt}' : elt.type.value for elt in tableau})
 
-
-def lireCoordonnees():
-    colonnesValides = ['a', 'b', 'c', 'd']
-    traversesValides = ['1', '2', '3', '4']
-    while True:
-        try:
-            choix_coordonnes= str(input()).replace(" ", "").lower()
-            if len(choix_coordonnes) != 2:
-                print("Nombre de caractères différents de 2.")
-                continue
-            colonne = choix_coordonnes[0]
-            traverse = choix_coordonnes[1]
-            if colonne not in colonnesValides or traverse not in traversesValides:
-                print('Erreur: la valeur entrée ne fait pas partie '
-                      'des choix possibles.')
-                continue
-            return choix_coordonnes
-        except ValueError:
-            print("Erreur: la valeur entrée n'est pas entière.")
-        except EOFError:
-            print('\nCaractère de fin de fichier lu.'
-                  "Fin d'exécution du programme.")
-            sys.exit(0)
-        except KeyboardInterrupt:
-            print("\nSignal d'interruption reçu."
-                  "Fin d'exécution du programme.")
-            sys.exit(0)
-
 def jouerPartie() -> None:
-    version = lire_choix_utilisateur_intenum(
+    version = lire_choix_utilisateur(
             "Quelle version voulez-vous jouer ?",
             Version)
 
-    reponse = lire_choix_utilisateur_intenum(
+    reponse = lire_choix_utilisateur(
             "Qui commence en premier ?",
             PremierJoueur)
-    
-    couleur = lire_choix_utilisateur_intenum(
+
+    couleur = lire_choix_utilisateur(
             "Quelle couleur de pièces choisissez-vous ?",
-            CouleursDisponibles)
+            Couleur)
 
     #Peu importe les versions, il y a toujours ces 3 mêmes pièces
     piecesBlanchesRestantes = [
@@ -741,10 +738,10 @@ def jouerPartie() -> None:
     estTourIA = reponse == PremierJoueur.IA
 
     match couleur :
-        case CouleursDisponibles.BLANC :
+        case Couleur.Blanc :
             couleurAdversaire = Couleur.Blanc
             couleurIA = Couleur.Noir
-        case CouleursDisponibles.NOIR:
+        case Disponibles.Noir:
             couleurAdversaire = Couleur.Noir
             couleurIA = Couleur.Blanc
 
@@ -775,30 +772,33 @@ def jouerPartie() -> None:
             print("*******VOUS*******")
             if jeu.initialisationFinie:
 
-                print("Saisie des coordonnées de la pièce à déplacer : \n")
-                coordDepart = lireCoordonnees()
+                coordDepart = lire_choix_utilisateur(
+                        "Saisie des coordonnées de la pièce à déplacer",
+                        Coordonnees)
                 print()
 
-                print("Saisie des coordonnées de sa future case : \n")
-                coordFinal = lireCoordonnees()
-                jeu.deplacer(Coordonnees.creer_par_notation(coordDepart), Coordonnees.creer_par_notation(coordFinal))
+                coordFinal = lire_choix_utilisateur(
+                        "Saisie des coordonnées de sa future case",
+                        Coordonnees)
+                jeu.deplacer(coordDepart, coordFinal)
 
             else:
                 print("Voici les pièces restantes à placer : ")
                 print(jeu.piecesRestantesAdversaires())
-                typeAPlacer = lire_choix_utilisateur_intenum(
+                typeAPlacer = lire_choix_utilisateur(
                         "Choisisser la pièce : ",
                         tableauPiecesEnIntEnum(
                             "PiecesBlanchesRestantes",
                             jeu.piecesRestantesAdversaires()))
-                print("Saisie des coodonnées de la pièce à placer : ")
-                coordDepart = lireCoordonnees()
+                coordDepart = lire_choix_utilisateur(
+                        "Saisie des coordonnées de la pièce à placer",
+                        Coordonnees)
 
                 pieceAPlacer = Piece(Type(typeAPlacer), jeu.couleurAdversaire)
-                
-                jeu.placer(pieceAPlacer, Coordonnees.creer_par_notation(coordDepart))
+
+                jeu.placer(pieceAPlacer, coordDepart)
             jeu.estTourIA = True
-            jeu.echiquier.afficher()               
+            jeu.echiquier.afficher()
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
