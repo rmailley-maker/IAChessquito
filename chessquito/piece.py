@@ -4,8 +4,9 @@ Module contenant le code pour représenter les pièces du jeu.
 
 import enum
 import dataclasses
+import typing
 
-from .config import UTILISER_SYMBOLES_DE_PIECES_UNICODE
+from . import config
 
 class Type(enum.IntEnum):
     """Type d'une pièce d'échecs."""
@@ -23,20 +24,20 @@ class Couleur(enum.IntEnum):
 
 @dataclasses.dataclass(frozen=True)
 class Piece:
-    """Pièce du jeu d'échecs, avec joli affichage."""
+    """Pièce du jeu d'échecs, avec joli affichage (optionnel)."""
     type: Type
     couleur: Couleur
 
-    @classmethod
-    def creer_par_string(cls, string: str) -> "Piece":
-        """Instancie une Piece à partir d'une chaîne de caractères.
+    UTILISER_SYMBOLES_DE_PIECES_UNICODE: typing.ClassVar[bool] = \
+            config.UTILISER_SYMBOLES_DE_PIECES_UNICODE
 
-        DOIT LANCER UNE EXCEPTION (LAQUELLE?).
-        """
-        raise NotImplementedError
+    @classmethod
+    def definir_utiliser_symboles_de_pieces_unicode(cls, valeur: bool) -> None:
+        """Changement de l'affichage des pièces (latin ou unicode)."""
+        Piece.UTILISER_SYMBOLES_DE_PIECES_UNICODE = valeur
 
     def __repr__(self) -> str:
-        if UTILISER_SYMBOLES_DE_PIECES_UNICODE:
+        if Piece.UTILISER_SYMBOLES_DE_PIECES_UNICODE:
             return {
                 Type.PION: { Couleur.NOIR: ' ♟ ', Couleur.BLANC: ' ♙ ' },
                 Type.CAVALIER: { Couleur.NOIR: ' ♞ ', Couleur.BLANC: ' ♘ ' },

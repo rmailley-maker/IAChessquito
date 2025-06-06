@@ -291,7 +291,7 @@ if __name__ == '__main__':
             action='store_true')
     args = parser.parse_args()
     if args.sans_unicode:
-        UTILISER_SYMBOLES_DE_PIECES_UNICODE = False
+        Piece.definir_utiliser_symboles_de_pieces_unicode(False)
     if args.test_positions:
         echiquier = Echiquier.creer_vierge()
         tour = Piece(Type.TOUR, Couleur.BLANC)
