@@ -138,9 +138,9 @@ def gagner(jeu: Jeu) -> Score:
         couleur = jeu.couleurAdversaire
     for i in range(DIMENSIONS_PLATEAU):
         for j in range(DIMENSIONS_PLATEAU):
-            if not jeu.echiquier.position_est_case_vide((i,j)) :
-                piece = jeu.echiquier[(i,j)]
-                if piece.couleur == couleur :
+            piece = jeu.echiquier[(i,j)]
+            if piece is not None:
+                if piece.couleur is couleur :
                     score += piece.type
                 else :
                     score -= piece.type
