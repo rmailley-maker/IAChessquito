@@ -88,7 +88,7 @@ class Jeu:
                     coordonnees : Coordonnees = Coordonnees(Colonne(i), Traverse(j))
                     # puis calculer les coups possibles selon les déplacements valides de chaque pièces
                     if self.initialisationFinie :
-                        if self.echiquier.position_est_case_vide(coordonnees):
+                        if self.echiquier[coordonnees] is None:
                             continue
 
                         estCouleurJoueurCourant : bool = (self.estTourIA and caseActuel.couleur == self.couleurIA) or \
@@ -98,7 +98,7 @@ class Jeu:
                             continue
                         resultat.extend([(coordonnees, coup) for coup in self.echiquier.generer_coups_possibles(coordonnees)])
                     else:
-                        if not self.echiquier.position_est_case_vide(coordonnees):
+                        if self.echiquier[coordonnees] is not None:
                             print("Resultat skip car case déjà occupé")
                             continue
                         print("case ", caseActuel, " ajouté")

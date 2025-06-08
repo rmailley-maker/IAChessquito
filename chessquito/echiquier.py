@@ -68,7 +68,7 @@ class Echiquier:
         for i in range(DIMENSIONS_PLATEAU):
             plateau.append([None] * DIMENSIONS_PLATEAU)
         return Echiquier(plateau)
-    
+
     @staticmethod
     def deepcopyEchiquier(echiquier) -> 'Echiquier':
         return Echiquier(copy.deepcopy(echiquier.plateau))
@@ -97,17 +97,13 @@ class Echiquier:
             print(f"{c.name}   ", end="")
         print()
 
-    def position_est_case_vide(self, position: Position) -> bool:
-        """Retourne si la case correspondant à la position est vide ou non."""
-        return self[position] is None
-
     def placer(self, piece: Piece, position: Position) -> None:
         """Place une nouvelle pièce sur l'échiquier à la position indiquée.
 
         Si l'échiquier possède déjà une pièce à la position donnée, cette
         méthode lance une exception `CaseDejaOccupee`.
         """
-        if not self.position_est_case_vide(position):
+        if not self[position] is None:
             raise CaseDejaOccupee(f"{position}: {self[position]}")
         self[position] = piece
 
@@ -235,7 +231,7 @@ class Echiquier:
 
         def generer_coups_pion() -> typing.Iterator[Position]:
             coups_verticaux = filter(
-                    self.position_est_case_vide,
+                    lambda position: self[position] is None,
                     filter(
                         self.position_est_dans_echiquier,
                         ((y_i + delta, x_i) for delta in (-1, +1))))
