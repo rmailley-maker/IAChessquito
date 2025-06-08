@@ -7,6 +7,7 @@ import argparse
 import dataclasses
 import enum
 import math
+import copy
 
 from .config import DIMENSIONS_PLATEAU
 from .echiquier import Case, Echiquier
@@ -32,29 +33,44 @@ class Jeu:
     nb_deplacements_sans_prise: int = 0
     initialisationFinie: bool = False
 
+    @staticmethod
+    def construireJeu(jeu) -> 'Jeu':
+        nouveauEchiquier = Echiquier.deepcopyEchiquier(jeu.echiquier)
+        nouveauPiecesBlanchesRestantes = copy.deepcopy(jeu.piecesBlanchesRestantes)
+        nouveauPiecesNoiresRestantes = copy.deepcopy(jeu.piecesNoiresRestantes)
+        return Jeu(nouveauEchiquier
+                   , nouveauPiecesBlanchesRestantes
+                   , nouveauPiecesNoiresRestantes
+                   , jeu.estTourIA
+                   , jeu.couleurAdversaire
+                   , jeu.couleurIA
+                   , jeu.nb_pieces
+                   , jeu.nb_deplacements_sans_prise, )
+
+
     def placer(self, piece: Piece, position: Position) -> 'Jeu':
-        estPieceBlancheRestante = piece in self.piecesBlanchesRestantes
-        estPieceNoireRestante = piece in self.piecesNoiresRestantes
+        nouveauJeu = Jeu.construireJeu(self)
+        estPieceBlancheRestante = piece in nouveauJeu.piecesBlanchesRestantes
+        estPieceNoireRestante = piece in nouveauJeu.piecesNoiresRestantes
         if(estPieceBlancheRestante or estPieceNoireRestante) :
-            self.echiquier.placer(piece, position)
-            self.nb_pieces += 1
-            if(self.nb_pieces == 8):
-                self.initialisationFinie = True
+            nouveauJeu.echiquier.placer(piece, position)
+            nouveauJeu.nb_pieces += 1
+            if(nouveauJeu.nb_pieces == 8):
+                nouveauJeu.initialisationFinie = True
             if(estPieceBlancheRestante):
-                self.piecesBlanchesRestantes.remove(piece)
+                nouveauJeu.piecesBlanchesRestantes.remove(piece)
             else :
-                self.piecesNoiresRestantes.remove(piece)
+                nouveauJeu.piecesNoiresRestantes.remove(piece)
         else :
             print("pièce déjà placée")
-        # TODO: retourner un nouveau Jeu modifié
-        return self
+        return nouveauJeu
 
     def deplacer(self,
                  position_initiale: Position,
                  position_finale: Position) -> 'Jeu':
-        self.echiquier.deplacer(position_initiale, position_finale)
-        # TODO: retourner un nouveau Jeu modifié
-        return self
+        nouveauJeu = Jeu.construireJeu(self)
+        nouveauJeu.echiquier.deplacer(position_initiale, position_finale)
+        return nouveauJeu
 
     def coupsPossibles(self) -> list[tuple[Coordonnees, Coordonnees]] | list[tuple[Piece, Coordonnees]]:
         if(self.estFini()):
@@ -132,7 +148,7 @@ def valMax(
     # si c'est un état terminal
     # on retourne le meilleur score obtenu
     score = gagner(jeu)
-    if score != 0 :
+    if score == 0 :
         return score, None
 
     lesCoups = jeu.coupsPossibles()
@@ -164,7 +180,7 @@ def valMin(
         alpha: Score,
         beta: Score) -> tuple[Score, tuple[Coordonnees, Coordonnees] | None]:
     score = gagner(jeu)
-    if score != 0 :
+    if score == 0 :
         return score, None
 
     lesCoups = jeu.coupsPossibles()
@@ -173,6 +189,7 @@ def valMin(
         return 0, None
 
     coupMin = -1.0
+    scoreMin = math.inf
     for coup in lesCoups :
         if(jeu.initialisationFinie):
             coordDebut, coordFin = coup
@@ -267,7 +284,8 @@ def jouerPartie() -> None:
                     raise RuntimeError("Partie terminée prématuremment")
                 jeu.deplacer(coup[0], coup[1])
             else:
-                jeu.placer(coup[0], coup[1])
+                piece, coordDepart = coup
+                jeu = jeu.placer(piece, coordDepart)
             jeu.estTourIA = False
             jeu.echiquier.afficher()
         else:
@@ -282,7 +300,7 @@ def jouerPartie() -> None:
                 coordFinal = lire_choix_utilisateur(
                         "Saisie des coordonnées de sa future case",
                         Coordonnees)
-                jeu.deplacer(coordDepart, coordFinal)
+                jeu = jeu.deplacer(coordDepart, coordFinal)
 
             else:
                 print("Voici les pièces restantes à placer : ")
@@ -298,7 +316,7 @@ def jouerPartie() -> None:
 
                 pieceAPlacer = Piece(Type(typeAPlacer), jeu.couleurAdversaire)
 
-                jeu.placer(pieceAPlacer, coordDepart)
+                jeu = jeu.placer(pieceAPlacer, coordDepart)
             jeu.estTourIA = True
             jeu.echiquier.afficher()
 
