@@ -78,7 +78,7 @@ class Jeu:
     def coupsPossibles(self) -> list[Coup]:
         def calculerCoupsInitiaux(
                 coordonnees: Coordonnees,
-                resultat) -> None:
+                resultat: list[Coup]) -> None:
             couleurJoueurCourant : Couleur
             if(self.estTourIA):
                 couleurJoueurCourant = self.couleurIA
@@ -97,7 +97,7 @@ class Jeu:
         def calculerCoupsPartieEnCours(
                 coordonnees: Coordonnees,
                 pieceActuelle: Piece,
-                resultat) -> None:
+                resultat: list[Coup]) -> None:
             estCouleurJoueurCourant : bool = \
                     (self.estTourIA and \
                     (pieceActuelle.couleur is self.couleurIA)) \
