@@ -4,10 +4,11 @@ ainsi que les classes de gestion des états du jeu.
 '''
 
 import argparse
+import copy
 import dataclasses
 import enum
 import math
-import copy
+import typing
 
 from .config import DIMENSIONS_PLATEAU
 from .echiquier import Case, Echiquier
@@ -76,14 +77,18 @@ class Jeu:
         if(self.estFini()):
             return []
         else:
-            resultat: list[tuple[Coordonnees, Coordonnees]] | list[tuple[Piece, Coordonnees]] = []
+            # TODO: retype-checker ceci plus tard
+            #resultat: list[tuple[Coordonnees, Coordonnees]] | list[tuple[Piece, Coordonnees]] = []
+            resultat: typing.Any = []
             for i in range(4):
                 for j in range(4):
                     caseActuel : Case = self.echiquier.plateau[i][j]
-                    position : Position = Coordonnees(Colonne(i), Traverse(j))
+                    if caseActuel is None:
+                        continue
+                    coordonnees : Coordonnees = Coordonnees(Colonne(i), Traverse(j))
                     # puis calculer les coups possibles selon les déplacements valides de chaque pièces
                     if self.initialisationFinie :
-                        if self.echiquier.position_est_case_vide(position):
+                        if self.echiquier.position_est_case_vide(coordonnees):
                             continue
 
                         estCouleurJoueurCourant : bool = (self.estTourIA and caseActuel.couleur == self.couleurIA) or \
@@ -91,9 +96,9 @@ class Jeu:
 
                         if not(estCouleurJoueurCourant):
                             continue
-                        resultat.extend(self.echiquier.generer_coups_possibles(position))
+                        resultat.extend([(coordonnees, coup) for coup in self.echiquier.generer_coups_possibles(coordonnees)])
                     else:
-                        if not self.echiquier.position_est_case_vide(position):
+                        if not self.echiquier.position_est_case_vide(coordonnees):
                             print("Resultat skip car case déjà occupé")
                             continue
                         print("case ", caseActuel, " ajouté")
@@ -102,15 +107,15 @@ class Jeu:
                             couleurJoueurCourant = self.couleurIA
                         else:
                             couleurJoueurCourant = self.couleurAdversaire
-                        
+
                         piecesRestantes: list[Piece]
                         if(couleurJoueurCourant == Couleur.NOIR):
                             piecesRestantes = self.piecesNoiresRestantes
                         else:
                             piecesRestantes = self.piecesBlanchesRestantes
-                        
+
                         for piece in piecesRestantes:
-                            resultat.append((piece, position))
+                            resultat.append((piece, coordonnees))
             return resultat
 
     def estFini(self) -> bool:
