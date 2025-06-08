@@ -103,7 +103,7 @@ class Echiquier:
         Si l'échiquier possède déjà une pièce à la position donnée, cette
         méthode lance une exception `CaseDejaOccupee`.
         """
-        if not self[position] is None:
+        if self[position] is not None:
             raise CaseDejaOccupee(f"{position}: {self[position]}")
         self[position] = piece
 
