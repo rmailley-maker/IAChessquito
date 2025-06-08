@@ -17,6 +17,8 @@ from .piece import Couleur, Piece, Type
 from .position import Colonne, Coordonnees, Position, Traverse
 from .utils import printi
 
+type Coup = tuple[Coordonnees, Coordonnees] | tuple[Piece, Coordonnees]
+
 @dataclasses.dataclass
 class Jeu:
     """
@@ -73,49 +75,66 @@ class Jeu:
         nouveauJeu.echiquier.deplacer(position_initiale, position_finale)
         return nouveauJeu
 
-    def coupsPossibles(self) -> list[tuple[Coordonnees, Coordonnees]] | list[tuple[Piece, Coordonnees]]:
+    def coupsPossibles(self) -> list[Coup]:
+        def calculerCoupsInitiaux(
+                coordonnees: Coordonnees,
+                resultat) -> None:
+            couleurJoueurCourant : Couleur
+            if(self.estTourIA):
+                couleurJoueurCourant = self.couleurIA
+            else:
+                couleurJoueurCourant = self.couleurAdversaire
+
+            piecesRestantes: list[Piece]
+            if(couleurJoueurCourant is Couleur.NOIR):
+                piecesRestantes = self.piecesNoiresRestantes
+            else:
+                piecesRestantes = self.piecesBlanchesRestantes
+
+            for piece in piecesRestantes:
+                resultat.append((piece, coordonnees))
+
+        def calculerCoupsPartieEnCours(
+                coordonnees: Coordonnees,
+                pieceActuelle: Piece,
+                resultat) -> None:
+            estCouleurJoueurCourant : bool = \
+                    (self.estTourIA and \
+                    (pieceActuelle.couleur is self.couleurIA)) \
+                    or \
+                    ((not self.estTourIA) \
+                    and (pieceActuelle.couleur is self.couleurAdversaire))
+
+            if not estCouleurJoueurCourant:
+                return
+            coups = self.echiquier.generer_coups_possibles(coordonnees)
+            resultat.extend([(coordonnees, coup) for coup in coups])
+
         if(self.estFini()):
             return []
         else:
-            # TODO: retype-checker ceci plus tard
-            #resultat: list[tuple[Coordonnees, Coordonnees]] | list[tuple[Piece, Coordonnees]] = []
-            resultat: typing.Any = []
-            for i in range(4):
-                for j in range(4):
-                    caseActuel : Case = self.echiquier.plateau[i][j]
-                    if caseActuel is None:
-                        continue
-                    coordonnees : Coordonnees = Coordonnees(Colonne(i), Traverse(j))
-                    # puis calculer les coups possibles selon les déplacements valides de chaque pièces
+            resultat: list[Coup] = []
+            for i in range(DIMENSIONS_PLATEAU):
+                for j in range(DIMENSIONS_PLATEAU):
+                    coordonnees : Coordonnees = Coordonnees(
+                            Colonne(i),
+                            Traverse(j))
+                    caseActuelle : Case = self.echiquier[coordonnees]
+                    # puis calculer les coups possibles selon les déplacements
+                    # valides de chaque pièces
                     if self.initialisationFinie :
-                        if self.echiquier[coordonnees] is None:
+                        if caseActuelle is None:
                             continue
-
-                        estCouleurJoueurCourant : bool = (self.estTourIA and caseActuel.couleur == self.couleurIA) or \
-                        (not(self.estTourIA) and caseActuel.couleur == self.couleurAdversaire)
-
-                        if not(estCouleurJoueurCourant):
-                            continue
-                        resultat.extend([(coordonnees, coup) for coup in self.echiquier.generer_coups_possibles(coordonnees)])
+                        calculerCoupsPartieEnCours(
+                                coordonnees,
+                                caseActuelle,
+                                resultat)
                     else:
-                        if self.echiquier[coordonnees] is not None:
+                        if caseActuelle is not None:
                             print("Resultat skip car case déjà occupé")
                             continue
-                        print("case ", caseActuel, " ajouté")
-                        couleurJoueurCourant : Couleur
-                        if(self.estTourIA):
-                            couleurJoueurCourant = self.couleurIA
-                        else:
-                            couleurJoueurCourant = self.couleurAdversaire
-
-                        piecesRestantes: list[Piece]
-                        if(couleurJoueurCourant == Couleur.NOIR):
-                            piecesRestantes = self.piecesNoiresRestantes
-                        else:
-                            piecesRestantes = self.piecesBlanchesRestantes
-
-                        for piece in piecesRestantes:
-                            resultat.append((piece, coordonnees))
+                        print("case ", caseActuelle, " ajouté")
+                        calculerCoupsInitiaux(coordonnees, resultat)
             return resultat
 
     def estFini(self) -> bool:
@@ -149,7 +168,7 @@ def gagner(jeu: Jeu) -> Score:
 def valMax(
         jeu: Jeu,
         alpha: Score,
-        beta: Score) -> tuple[Score, tuple[Coordonnees, Coordonnees] | tuple[Piece, Coordonnees] | None]:
+        beta: Score) -> tuple[Score, Coup | None]:
     # si c'est un état terminal
     # on retourne le meilleur score obtenu
     score = gagner(jeu)
@@ -180,7 +199,7 @@ def valMax(
 def valMin(
         jeu: Jeu,
         alpha: Score,
-        beta: Score) -> tuple[Score, tuple[Coordonnees, Coordonnees] | tuple[Piece, Coordonnees] | None]:
+        beta: Score) -> tuple[Score, Coup | None]:
     score = gagner(jeu)
     if score == 0 :
         return score, None
