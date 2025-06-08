@@ -9,7 +9,7 @@ import enum
 import math
 
 from .config import DIMENSIONS_PLATEAU
-from .echiquier import Echiquier
+from .echiquier import Case, Echiquier
 from .io import lire_choix_utilisateur
 from .piece import Couleur, Piece, Type
 from .position import Colonne, Coordonnees, Position, Traverse
@@ -56,20 +56,45 @@ class Jeu:
         # TODO: retourner un nouveau Jeu modifié
         return self
 
-    def coupsPossibles(self) -> list[tuple[Coordonnees, Coordonnees]]:
+    def coupsPossibles(self) -> list[tuple[Coordonnees, Coordonnees]] | list[tuple[Piece, Coordonnees]]:
         if(self.estFini()):
             return []
         else:
-            resultat: list[tuple[Coordonnees, Coordonnees]] = []
+            resultat: list[tuple[Coordonnees, Coordonnees]] | list[tuple[Piece, Coordonnees]] = []
             for i in range(4):
                 for j in range(4):
+                    caseActuel : Case = self.echiquier.plateau[i][j]
+                    position : Position = Coordonnees(Colonne(i), Traverse(j))
                     # puis calculer les coups possibles selon les déplacements valides de chaque pièces
                     if self.initialisationFinie :
-                        continue
-                        # itérer sur les pièces du joueur sur le plateau
+                        if self.echiquier.position_est_case_vide(position):
+                            continue
+
+                        estCouleurJoueurCourant : bool = (self.estTourIA and caseActuel.couleur == self.couleurIA) or \
+                        (not(self.estTourIA) and caseActuel.couleur == self.couleurAdversaire)
+
+                        if not(estCouleurJoueurCourant):
+                            continue
+                        resultat.extend(self.echiquier.generer_coups_possibles(position))
                     else:
-                        continue
-                        # itérer sur les pièces du joueur restantes à placer
+                        if not self.echiquier.position_est_case_vide(position):
+                            print("Resultat skip car case déjà occupé")
+                            continue
+                        print("case ", caseActuel, " ajouté")
+                        couleurJoueurCourant : Couleur
+                        if(self.estTourIA):
+                            couleurJoueurCourant = self.couleurIA
+                        else:
+                            couleurJoueurCourant = self.couleurAdversaire
+                        
+                        piecesRestantes: list[Piece]
+                        if(couleurJoueurCourant == Couleur.NOIR):
+                            piecesRestantes = self.piecesNoiresRestantes
+                        else:
+                            piecesRestantes = self.piecesBlanchesRestantes
+                        
+                        for piece in piecesRestantes:
+                            resultat.append((piece, position))
             return resultat
 
     def estFini(self) -> bool:
@@ -103,7 +128,7 @@ def gagner(jeu: Jeu) -> Score:
 def valMax(
         jeu: Jeu,
         alpha: Score,
-        beta: Score) -> tuple[Score, tuple[Coordonnees, Coordonnees] | None]:
+        beta: Score) -> tuple[Score, tuple[Coordonnees, Coordonnees] | tuple[Piece, Coordonnees] | None]:
     # si c'est un état terminal
     # on retourne le meilleur score obtenu
     score = gagner(jeu)
@@ -118,12 +143,13 @@ def valMax(
     scoreMax = -2.0
     coupMax = -1.0 # i.e. Nimp
     for coup in lesCoups :
-        coordDebut, coordFin = coup
+        
         if(jeu.initialisationFinie):
+            coordDebut, coordFin = coup
             prochainJeu = jeu.deplacer(coordDebut, coordFin)
         else:
-            # TODO: corriger l'arité de l'appel de fonction
-            prochainJeu = jeu.placer(coordFin)
+            piece, coordPlacement = coup
+            prochainJeu = jeu.placer(piece, coordPlacement)
         score, _  = valMin(prochainJeu,alpha,beta)
         if score > scoreMax :
             scoreMax = score
@@ -148,12 +174,12 @@ def valMin(
 
     coupMin = -1.0
     for coup in lesCoups :
-        coordDebut, coordFin = coup
         if(jeu.initialisationFinie):
+            coordDebut, coordFin = coup
             prochainJeu = jeu.deplacer(coordDebut, coordFin)
         else:
-            # TODO: corriger l'arité de l'appel de fonction
-            prochainJeu = jeu.placer(coordFin)
+            piece, coordPlacement = coup
+            prochainJeu = jeu.placer(piece, coordPlacement)
         score,_= valMax(prochainJeu,alpha,beta)
         # TODO: définir scoreMin avant de l'utiliser
         if score < scoreMin :
