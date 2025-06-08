@@ -262,7 +262,7 @@ def jouerPartie() -> None:
 
     estTourIA = reponse == PremierJoueur.IA
 
-    couleurAdversaire = couleur
+    couleurAdversaire = Couleur(couleur)
     match couleur :
         case Couleur.BLANC :
             couleurIA = Couleur.NOIR
@@ -283,14 +283,13 @@ def jouerPartie() -> None:
         if jeu.estTourIA: #Partie non fonctionnelle
             print("*******IA*******")
             score, coup = valMax(jeu, -math.inf, math.inf)
+            if coup is None:
+                # TODO: meilleur message ?
+                raise RuntimeError("Partie terminée prématurément")
             if jeu.initialisationFinie:
-                if coup is None:
-                    # TODO: meilleur message ?
-                    raise RuntimeError("Partie terminée prématuremment")
-                jeu.deplacer(coup[0], coup[1])
+                jeu.deplacer(*coup)
             else:
-                piece, coordDepart = coup
-                jeu = jeu.placer(piece, coordDepart)
+                jeu = jeu.placer(*coup)
             jeu.estTourIA = False
             jeu.echiquier.afficher()
         else:
