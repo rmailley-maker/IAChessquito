@@ -161,16 +161,13 @@ def valMax(
     if len(lesCoups)==0 :
         return 0, None
 
-    scoreMax = -2.0
-    coupMax = -1.0 # i.e. Nimp
+    scoreMax = -math.inf
+    coupMax = None
     for coup in lesCoups :
-        
         if(jeu.initialisationFinie):
-            coordDebut, coordFin = coup
-            prochainJeu = jeu.deplacer(coordDebut, coordFin)
+            prochainJeu = jeu.deplacer(*coup)
         else:
-            piece, coordPlacement = coup
-            prochainJeu = jeu.placer(piece, coordPlacement)
+            prochainJeu = jeu.placer(*coup)
         score, _  = valMin(prochainJeu,alpha,beta)
         if score > scoreMax :
             scoreMax = score
@@ -183,7 +180,7 @@ def valMax(
 def valMin(
         jeu: Jeu,
         alpha: Score,
-        beta: Score) -> tuple[Score, tuple[Coordonnees, Coordonnees] | None]:
+        beta: Score) -> tuple[Score, tuple[Coordonnees, Coordonnees] | tuple[Piece, Coordonnees] | None]:
     score = gagner(jeu)
     if score == 0 :
         return score, None
@@ -193,20 +190,16 @@ def valMin(
     if len(lesCoups)==0 :
         return 0, None
 
-    coupMin = -1.0
     scoreMin = math.inf
+    coupMin = None
     for coup in lesCoups :
         if(jeu.initialisationFinie):
-            coordDebut, coordFin = coup
-            prochainJeu = jeu.deplacer(coordDebut, coordFin)
+            prochainJeu = jeu.deplacer(*coup)
         else:
-            piece, coordPlacement = coup
-            prochainJeu = jeu.placer(piece, coordPlacement)
+            prochainJeu = jeu.placer(*coup)
         score,_= valMax(prochainJeu,alpha,beta)
-        # TODO: définir scoreMin avant de l'utiliser
         if score < scoreMin :
             scoreMin = score
-            # TODO: type de coupMin incompatible avec coup
             coupMin = coup
         beta = min(beta, scoreMin)
         if beta <= alpha :
