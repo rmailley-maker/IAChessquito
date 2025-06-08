@@ -7,6 +7,7 @@ import dataclasses
 import functools
 import itertools
 import typing
+import copy
 
 from .config import DIMENSIONS_PLATEAU
 from .piece import Couleur, Piece, Type
@@ -67,6 +68,10 @@ class Echiquier:
         for i in range(DIMENSIONS_PLATEAU):
             plateau.append([None] * DIMENSIONS_PLATEAU)
         return Echiquier(plateau)
+    
+    @staticmethod
+    def deepcopyEchiquier(echiquier) -> 'Echiquier':
+        return Echiquier(copy.deepcopy(echiquier.plateau))
 
     def __getitem__(self, position: Position) -> Case:
         coordonnees = position_vers_coordonnees(position)
