@@ -243,9 +243,10 @@ class PremierJoueur(enum.IntEnum):
     IA = 0
     VOUS = 1
 
-def tableauPiecesEnIntEnum(
-        nom: str,
-        tableau: list[Piece]) -> type[enum.IntEnum]:
+# NOTE: le type de retour de cette fonction ne peut pas être vérifié
+#       statiquement car l'IntEnum est créée dynamiquement à l'exécution.
+#       On ne le renseigne donc pas dans le "prototype" de la fonction.
+def tableauPiecesEnIntEnum(nom: str, tableau: list[Piece]):
     return enum.IntEnum(nom, {f'{elt}' : elt.type.value for elt in tableau})
 
 def jouerPartie() -> None:
