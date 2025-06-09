@@ -307,7 +307,7 @@ def jouerPartie() -> None:
             if coup is None:
                 # TODO: meilleur message ?
                 raise RuntimeError("Partie terminée prématurément")
-            jeu.executerCoupJouable(coup)
+            jeu = jeu.executerCoupJouable(coup)
             jeu.estTourIA = False
             jeu.echiquier.afficher()
         else:
