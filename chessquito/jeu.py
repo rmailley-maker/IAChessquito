@@ -79,6 +79,17 @@ class Jeu:
         nouveauJeu.echiquier.deplacer(position_initiale, position_finale)
         return nouveauJeu
 
+    def executerCoupJouable(self, coup: CoupJouable) -> 'Jeu':
+        """Exécute un coup jouable en fonction de l'état de la partie.
+
+        Dans le cas ou la partie est en cours d'initialisation, on place la
+        Pièce, sinon on la déplace.
+        """
+        if self.initialisationFinie :
+            return self.deplacer(*coup)
+        else:
+            return self.placer(*coup)
+
     def coupsJouablesPossibles(self) -> list[CoupJouable]:
         def calculerCoupsInitiaux(
                 coordonnees: Coordonnees,
@@ -187,10 +198,7 @@ def valMax(
     scoreMax = -math.inf
     coupMax = None
     for coup in lesCoups :
-        if(jeu.initialisationFinie):
-            prochainJeu = jeu.deplacer(*coup)
-        else:
-            prochainJeu = jeu.placer(*coup)
+        prochainJeu = jeu.executerCoupJouable(coup)
         score, _  = valMin(prochainJeu,alpha,beta)
         if score > scoreMax :
             scoreMax = score
@@ -216,10 +224,7 @@ def valMin(
     scoreMin = math.inf
     coupMin = None
     for coup in lesCoups :
-        if(jeu.initialisationFinie):
-            prochainJeu = jeu.deplacer(*coup)
-        else:
-            prochainJeu = jeu.placer(*coup)
+        prochainJeu = jeu.executerCoupJouable(coup)
         score,_= valMax(prochainJeu,alpha,beta)
         if score < scoreMin :
             scoreMin = score
@@ -302,10 +307,7 @@ def jouerPartie() -> None:
             if coup is None:
                 # TODO: meilleur message ?
                 raise RuntimeError("Partie terminée prématurément")
-            if jeu.initialisationFinie:
-                jeu.deplacer(*coup)
-            else:
-                jeu = jeu.placer(*coup)
+            jeu.executerCoupJouable(coup)
             jeu.estTourIA = False
             jeu.echiquier.afficher()
         else:
