@@ -172,7 +172,6 @@ class Echiquier:
         if not self.position_est_dans_echiquier(position1) or \
                 not self.position_est_dans_echiquier(position2):
             return False
-        # Garder ce code verbeux sinon le type-checker pleure.
         piece1: Case = self[position1]
         piece2: Case = self[position2]
         if piece1 is None or piece2 is None:
@@ -191,7 +190,11 @@ class Echiquier:
         if not self.position_est_dans_echiquier(position1) or \
                 not self.position_est_dans_echiquier(position2):
             return False
-        return not self.positions_sont_alliees(position1, position2)
+        piece1: Case = self[position1]
+        piece2: Case = self[position2]
+        if piece1 is None or piece2 is None:
+            return False
+        return piece1.couleur is not piece2.couleur
 
     def generer_coups_possibles(
             self,
