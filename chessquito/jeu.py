@@ -16,7 +16,12 @@ from .piece import Couleur, Piece, Type
 from .position import Colonne, Coordonnees, Position, Traverse
 from .utils import printi
 
-type Coup = tuple[Coordonnees, Coordonnees] | tuple[Piece, Coordonnees]
+# Si Coup représente une position que pourra occuper une pièce donnée,
+# un CoupJouable représente cette même position mais avec une information
+# complémentaire permettant d'exécuter ce coup:
+# - une Piece si la partie est en cours d'initialisation
+# - une Coordonnees de départ si la partie est en cours
+type CoupJouable = tuple[Coordonnees, Coordonnees] | tuple[Piece, Coordonnees]
 
 @dataclasses.dataclass
 class Jeu:
@@ -74,10 +79,10 @@ class Jeu:
         nouveauJeu.echiquier.deplacer(position_initiale, position_finale)
         return nouveauJeu
 
-    def coupsPossibles(self) -> list[Coup]:
+    def coupsJouablesPossibles(self) -> list[CoupJouable]:
         def calculerCoupsInitiaux(
                 coordonnees: Coordonnees,
-                resultat: list[Coup]) -> None:
+                resultat: list[CoupJouable]) -> None:
             couleurJoueurCourant : Couleur
             if(self.estTourIA):
                 couleurJoueurCourant = self.couleurIA
@@ -96,7 +101,7 @@ class Jeu:
         def calculerCoupsPartieEnCours(
                 coordonnees: Coordonnees,
                 pieceActuelle: Piece,
-                resultat: list[Coup]) -> None:
+                resultat: list[CoupJouable]) -> None:
             estCouleurJoueurCourant : bool = \
                     (self.estTourIA and \
                     (pieceActuelle.couleur is self.couleurIA)) \
@@ -112,7 +117,7 @@ class Jeu:
         if(self.estFini()):
             return []
         else:
-            resultat: list[Coup] = []
+            resultat: list[CoupJouable] = []
             for i in range(DIMENSIONS_PLATEAU):
                 for j in range(DIMENSIONS_PLATEAU):
                     coordonnees : Coordonnees = Coordonnees(
@@ -167,14 +172,14 @@ def gagner(jeu: Jeu) -> Score:
 def valMax(
         jeu: Jeu,
         alpha: Score,
-        beta: Score) -> tuple[Score, Coup | None]:
+        beta: Score) -> tuple[Score, CoupJouable | None]:
     # si c'est un état terminal
     # on retourne le meilleur score obtenu
     score = gagner(jeu)
     if score == 0 :
         return score, None
 
-    lesCoups = jeu.coupsPossibles()
+    lesCoups = jeu.coupsJouablesPossibles()
     # Ou bien il n'y a plus de lesCoups à jouer
     if len(lesCoups)==0 :
         return 0, None
@@ -198,12 +203,12 @@ def valMax(
 def valMin(
         jeu: Jeu,
         alpha: Score,
-        beta: Score) -> tuple[Score, Coup | None]:
+        beta: Score) -> tuple[Score, CoupJouable | None]:
     score = gagner(jeu)
     if score == 0 :
         return score, None
 
-    lesCoups = jeu.coupsPossibles()
+    lesCoups = jeu.coupsJouablesPossibles()
     # Ou bien il n'y a plus de lesCoups à jouer
     if len(lesCoups)==0 :
         return 0, None
