@@ -8,7 +8,6 @@ import copy
 import dataclasses
 import enum
 import math
-import typing
 
 from .config import DIMENSIONS_PLATEAU
 from .echiquier import Case, Echiquier

@@ -6,9 +6,9 @@ pièces et déterminer les coups possibles.
 import dataclasses
 import functools
 import itertools
-import typing
 import copy
 
+from collections.abc import Iterator
 from .config import DIMENSIONS_PLATEAU
 from .piece import Couleur, Piece, Type
 from .position import Colonne, Coordonnees, Position, Traverse
@@ -195,7 +195,7 @@ class Echiquier:
 
     def generer_coups_possibles(
             self,
-            position: Position) -> typing.Iterator[Coordonnees]:
+            position: Position) -> Iterator[Coordonnees]:
         """
         Retourne un générateur contenant tous les coups possibles pour une
         pièce se trouvant à la position indiquée.
@@ -210,7 +210,7 @@ class Echiquier:
 
         def generer_coups_axiaux(
                 delta_y: int,
-                delta_x: int) -> typing.Iterator[Position]:
+                delta_x: int) -> Iterator[Position]:
             """
             Génère les coups en avançant par ajout de delta_y et delta_x
             successifs sur les composantes de la position de départ, formant
@@ -229,7 +229,7 @@ class Echiquier:
                     return
                 yield coup
 
-        def generer_coups_pion() -> typing.Iterator[Position]:
+        def generer_coups_pion() -> Iterator[Position]:
             coups_verticaux = filter(
                     lambda position: self[position] is None,
                     filter(
@@ -244,7 +244,7 @@ class Echiquier:
                          for delta_x in (-1, +1))))
             return itertools.chain(coups_verticaux, coups_prises)
 
-        def generer_coups_cavalier() -> typing.Iterator[Position]:
+        def generer_coups_cavalier() -> Iterator[Position]:
             return itertools.filterfalse(
                     functools.partial(self.positions_sont_alliees, position),
                     filter(
@@ -256,13 +256,13 @@ class Echiquier:
                         for s2 in (+1, -1)
                         if x != y)))
 
-        def generer_coups_fou() -> typing.Iterator[Position]:
+        def generer_coups_fou() -> Iterator[Position]:
             return itertools.chain.from_iterable(
                     (generer_coups_axiaux(delta_y, delta_x)
                      for delta_y in (+1, -1)
                      for delta_x in (+1, -1)))
 
-        def generer_coups_tour() -> typing.Iterator[Position]:
+        def generer_coups_tour() -> Iterator[Position]:
             return itertools.chain(
                     itertools.chain.from_iterable(
                         (
@@ -275,7 +275,7 @@ class Echiquier:
                             for delta in (+1, -1))
                         ))
 
-        def generer_coups_roi() -> typing.Iterator[Position]:
+        def generer_coups_roi() -> Iterator[Position]:
             return itertools.filterfalse(
                     functools.partial(self.positions_sont_alliees, position),
                     filter(
