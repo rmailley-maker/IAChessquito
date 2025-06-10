@@ -224,6 +224,17 @@ def gagner(jeu: Jeu) -> Score:
                     score -= piece.type
     return score
 
+def calculer_score_placement(piece:Piece) -> Score:
+    return (Type.ROI - piece.type) * 100
+
+def evaluer_placements(jeu:Jeu) -> Score:
+    couleur : Couleur = jeu.couleurActuelle()
+    piecesAPlacer : Piece
+    if(couleur == Couleur.NOIR)
+        
+
+
+
 def valMax(
         jeu: Jeu,
         alpha: Score,
