@@ -11,8 +11,8 @@ from . import config
 class Type(enum.IntEnum):
     """Type d'une pièce d'échecs."""
     PION = 1
-    CAVALIER = 2
-    FOU = 3
+    FOU = 2
+    CAVALIER = 3
     TOUR = 4
     DAME = 5
     ROI = 6
