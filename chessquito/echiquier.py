@@ -301,8 +301,9 @@ class Echiquier:
                        Type.ROI: generer_coups_roi()
                    }[piece.type])
     
-    def position_est_menacee(self,
-                   position : Position):
+    def calcule_niveau_menace(self,
+                   position : Position) -> int:
+        niveau_menace = 0
         for i in range(DIMENSIONS_PLATEAU):
             for j in range(DIMENSIONS_PLATEAU):
                 piece = self.echiquier[(i,j)]
@@ -310,12 +311,12 @@ class Echiquier:
                     continue
                 for positionPossible in self.generer_coups_possibles((i,j)) :
                     if positionPossible == position :
-                        return True
-        return False
+                        niveau_menace += 1
+        return niveau_menace
     
     def roi_echec_et_mat(self,
                          position : Position ):
         for positionPossible in self.generer_coups_possibles(position):
-            if not self.position_est_menacee(positionPossible):
+            if not self.calcule_niveau_menace(positionPossible):
                 return False
-        return self.position_est_menacee(position)
+        return self.calcule_niveau_menace(position)
