@@ -1,0 +1,77 @@
+import unittest
+
+from chessquito.echiquier import Echiquier
+from chessquito.piece import Couleur, Piece, Type
+from chessquito.position import Coordonnees
+from chessquito.jeu import evaluer_placements, Jeu, Version
+
+class EvaluerPlacementTestCase(unittest.TestCase):
+
+    def test_echiquier_vide(self):
+        self.jeu = Jeu(
+                Echiquier.creer_vierge(),
+                piecesBlanchesRestantes = [
+                    Piece(Type.TOUR, Couleur.BLANC),
+                    Piece(Type.FOU, Couleur.BLANC),
+                    Piece(Type.CAVALIER, Couleur.BLANC),
+                    Piece(Type.DAME, Couleur.BLANC)],
+                piecesNoiresRestantes= [
+                    Piece(Type.TOUR, Couleur.NOIR),
+                    Piece(Type.FOU, Couleur.NOIR),
+                    Piece(Type.CAVALIER, Couleur.NOIR),
+                    Piece(Type.DAME, Couleur.NOIR)],
+                estTourIA=True,
+                couleurAdversaire=Couleur.BLANC,
+                couleurIA=Couleur.NOIR,
+                version=Version.REINE)
+        self.jeu.echiquier = Echiquier.creer_vierge()
+        self.assertEqual(0, evaluer_placements(self.jeu))
+
+    def test_echiquier_un_allie(self):
+        self.jeu = Jeu(
+                Echiquier.creer_vierge(),
+                piecesBlanchesRestantes = [
+                    Piece(Type.TOUR, Couleur.BLANC),
+                    Piece(Type.FOU, Couleur.BLANC),
+                    Piece(Type.CAVALIER, Couleur.BLANC),
+                    Piece(Type.DAME, Couleur.BLANC)],
+                piecesNoiresRestantes= [
+                    Piece(Type.TOUR, Couleur.NOIR),
+                    Piece(Type.FOU, Couleur.NOIR),
+                    Piece(Type.CAVALIER, Couleur.NOIR),
+                    Piece(Type.DAME, Couleur.NOIR)],
+                estTourIA=True,
+                couleurAdversaire=Couleur.BLANC,
+                couleurIA=Couleur.NOIR,
+                version=Version.REINE)
+        #self.jeu = self.jeu.placer(
+        #        Piece(Type.FOU, Couleur.NOIR),
+        #        Coordonnees.creer_par_notation('a1'))
+        self.jeu.echiquier.placer(
+                Piece(Type.FOU, Couleur.NOIR),
+                Coordonnees.creer_par_notation('a1'))
+        #self.jeu.echiquier.afficher()
+        self.assertEqual(400, evaluer_placements(self.jeu))
+
+    def test_echiquier_un_allie_milieu(self):
+        self.jeu = Jeu(
+                Echiquier.creer_vierge(),
+                piecesBlanchesRestantes = [
+                    Piece(Type.TOUR, Couleur.BLANC),
+                    Piece(Type.FOU, Couleur.BLANC),
+                    Piece(Type.CAVALIER, Couleur.BLANC),
+                    Piece(Type.DAME, Couleur.BLANC)],
+                piecesNoiresRestantes= [
+                    Piece(Type.TOUR, Couleur.NOIR),
+                    Piece(Type.FOU, Couleur.NOIR),
+                    Piece(Type.CAVALIER, Couleur.NOIR),
+                    Piece(Type.DAME, Couleur.NOIR)],
+                estTourIA=True,
+                couleurAdversaire=Couleur.BLANC,
+                couleurIA=Couleur.NOIR,
+                version=Version.REINE)
+        self.jeu.echiquier.placer(
+                Piece(Type.FOU, Couleur.NOIR),
+                Coordonnees.creer_par_notation('b2'))
+        #self.jeu.echiquier.afficher()
+        self.assertEqual(410, evaluer_placements(self.jeu))
