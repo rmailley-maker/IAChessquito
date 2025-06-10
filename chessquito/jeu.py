@@ -149,9 +149,8 @@ class Jeu:
                                 resultat)
                     else:
                         if caseActuelle is not None:
-                            print("Resultat skip car case déjà occupé")
                             continue
-                        print("case ", caseActuelle, " ajouté")
+                       
                         calculerCoupsInitiaux(coordonnees, resultat)
             return resultat
 
