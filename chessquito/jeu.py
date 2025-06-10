@@ -36,6 +36,7 @@ class Jeu:
     estTourIA: bool
     couleurAdversaire: Couleur
     couleurIA: Couleur
+    version : int
     nb_pieces: int = 0
     nb_deplacements_sans_prise: int = 0
     initialisationFinie: bool = False
@@ -52,7 +53,8 @@ class Jeu:
                    , jeu.couleurAdversaire
                    , jeu.couleurIA
                    , jeu.nb_pieces
-                   , jeu.nb_deplacements_sans_prise, )
+                   , jeu.nb_deplacements_sans_prise
+                   , jeu.version)
 
 
     def placer(self, piece: Piece, position: Position) -> 'Jeu':
@@ -153,14 +155,34 @@ class Jeu:
             return resultat
 
     def estFini(self) -> bool:
-        return self.initialisationFinie and \
-                (self.nb_deplacements_sans_prise == 5 or self.nb_pieces == 0)
+        match self.version :
+            case Version.REINE :
+                return self.nb_deplacements_sans_prise == 5 or self.nb_pieces == 1
+            case Version.REINE_PION :
+                pass
+            case Version.REINE_ROI :
+                pass
 
     def piecesRestantesAdversaires(self) -> list[Piece]:
         if self.couleurAdversaire == Couleur.BLANC :
             return self.piecesBlanchesRestantes
         else :
             return self.piecesNoiresRestantes
+    
+    def nombresPiecesBlanchesNoiresSurPlateau(self) -> tuple[int,int]:
+        piecesBlanches = 0
+        piecesNoires = 0
+        for i in range(DIMENSIONS_PLATEAU):
+            for j in range(DIMENSIONS_PLATEAU):
+                piece = self.echiquier[(i,j)]
+                if piece is not None:
+                    if piece.couleur is Couleur.BLANC :
+                        piecesBlanches += 1
+                    else :
+                        piecesNoires += 1
+        return piecesBlanches, piecesNoires
+                
+
 
 type Score = float
 
@@ -298,7 +320,8 @@ def jouerPartie() -> None:
               piecesNoiresRestantes,
               estTourIA,
               couleurAdversaire,
-              couleurIA)
+              couleurIA,
+              version)
 
     print("******* Bascule dans le game *****")
     jeu.echiquier.afficher()
