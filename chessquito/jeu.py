@@ -447,4 +447,4 @@ if __name__ == '__main__':
         print("Erreur: la valeur de la profondeur alpha-beta "
               "n'est pas entière.")
         sys.exit(1)
-    jouerPartie(args.profondeur_alpha_beta)
+    jouerPartie(profondeur_alpha_beta)
