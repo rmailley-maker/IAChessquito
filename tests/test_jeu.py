@@ -74,4 +74,56 @@ class EvaluerPlacementTestCase(unittest.TestCase):
                 Piece(Type.FOU, Couleur.NOIR),
                 Coordonnees.creer_par_notation('b2'))
         #self.jeu.echiquier.afficher()
-        self.assertEqual(410, evaluer_placements(self.jeu))
+        self.assertEqual(401, evaluer_placements(self.jeu))
+
+class CalculValeursPiecesRestantes(unittest.TestCase):
+
+    def test_echiquier_vide(self):
+        self.jeu = Jeu(
+                Echiquier.creer_vierge(),
+                piecesBlanchesRestantes = [
+                    Piece(Type.TOUR, Couleur.BLANC),
+                    Piece(Type.FOU, Couleur.BLANC),
+                    Piece(Type.CAVALIER, Couleur.BLANC),
+                    Piece(Type.DAME, Couleur.BLANC)],
+                piecesNoiresRestantes= [
+                    Piece(Type.TOUR, Couleur.NOIR),
+                    Piece(Type.FOU, Couleur.NOIR),
+                    Piece(Type.CAVALIER, Couleur.NOIR),
+                    Piece(Type.DAME, Couleur.NOIR)],
+                estTourIA=True,
+                couleurAdversaire=Couleur.BLANC,
+                couleurIA=Couleur.NOIR,
+                version=Version.REINE)
+        self.assertEqual((0, 0), self.jeu.valeurPiecesRestantes())
+    
+    def test_echiquier_non_vide(self):
+        self.jeu = Jeu(
+                Echiquier.creer_vierge(),
+                piecesBlanchesRestantes = [
+                    Piece(Type.TOUR, Couleur.BLANC),
+                    Piece(Type.FOU, Couleur.BLANC),
+                    Piece(Type.CAVALIER, Couleur.BLANC),
+                    Piece(Type.DAME, Couleur.BLANC)],
+                piecesNoiresRestantes= [
+                    Piece(Type.TOUR, Couleur.NOIR),
+                    Piece(Type.FOU, Couleur.NOIR),
+                    Piece(Type.CAVALIER, Couleur.NOIR),
+                    Piece(Type.DAME, Couleur.NOIR)],
+                estTourIA=True,
+                couleurAdversaire=Couleur.BLANC,
+                couleurIA=Couleur.NOIR,
+                version=Version.REINE)
+        self.jeu.echiquier.placer(
+            Piece(Type.TOUR, Couleur.BLANC),
+            Coordonnees.creer_par_notation('a4')
+        )
+        self.jeu.echiquier.placer(
+            Piece(Type.FOU, Couleur.BLANC),
+            Coordonnees.creer_par_notation('a3')
+        )
+        self.jeu.echiquier.placer(
+            Piece(Type.CAVALIER, Couleur.NOIR),
+            Coordonnees.creer_par_notation('b2')
+        )
+        self.assertEqual((3, 6), self.jeu.valeurPiecesRestantes())

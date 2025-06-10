@@ -200,10 +200,22 @@ class Jeu:
             return self.couleurIA
         else :
             return self.couleurAdversaire
-        
+    
+    def valeurPiecesRestantes(self) -> tuple[int, int] :
+        valeurPiecesIA = 0
+        valeurPiecesAdversaire= 0
+        for i in range(DIMENSIONS_PLATEAU):
+            for j in range(DIMENSIONS_PLATEAU):
+                piece = self.echiquier[(i, j)]
+                if piece is None :
+                    continue
+                if piece.couleur is self.couleurIA :
+                    valeurPiecesIA += piece.type
+                else :
+                    valeurPiecesAdversaire += piece.type
+        return valeurPiecesIA, valeurPiecesAdversaire
+   
                 
-
-
 type Score = float
 
 def gagner(jeu: Jeu) -> Score:
