@@ -311,6 +311,7 @@ class Echiquier:
                     continue
                 for positionPossible in self.generer_coups_possibles((i,j)) :
                     if positionPossible == position :
+                        print(positionPossible)
                         niveau_menace += 1
         return niveau_menace
     

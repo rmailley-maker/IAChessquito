@@ -91,3 +91,17 @@ class GenererCoupsPossiblesNonViergeTestCase(unittest.TestCase):
         self.assertEqual(
                 { C(x) for x in ('b1', 'b2', 'c2', 'd1', 'd2') },
                 set(self.echiquier.generer_coups_possibles(C('c1'))))
+
+class CalculNiveauMenaceTestCase(unittest.TestCase):
+
+    def setUp(self):
+        self.echiquier = Echiquier.creer_vierge()
+    
+    def test_quand_aucune_menace(self):
+        self.assertEqual(0, self.echiquier.calcule_niveau_menace((1,1)))
+    
+    def test_quand_une_menace(self):
+        self.echiquier.placer(Piece(Type.TOUR, Couleur.NOIR), (1,1))
+        self.echiquier.placer(Piece(Type.PION, Couleur.BLANC), (1,2))
+        self.echiquier.afficher()
+        self.assertEqual(1, self.echiquier.calcule_niveau_menace((1,2)))

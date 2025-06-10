@@ -240,8 +240,6 @@ def evaluer_placements(jeu:Jeu) -> Score:
                     score -= jeu.echiquier.calcule_niveau_menace((i,j))
                     if (i,j) in casesMilieux:
                         score += 10
-            if jeu.echiquier.calcule_niveau_menace((i,j)):
-                score += 0.1
     
     return score
 
