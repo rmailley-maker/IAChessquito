@@ -8,6 +8,7 @@ import copy
 import dataclasses
 import enum
 import math
+import sys
 
 from .config import DIMENSIONS_PLATEAU, PROFONDEUR_ALPHA_BETA
 from .echiquier import Case, Echiquier
@@ -273,7 +274,7 @@ class PremierJoueur(enum.IntEnum):
 def tableauPiecesEnIntEnum(nom: str, tableau: list[Piece]):
     return enum.IntEnum(nom, {f'{elt}' : elt.type.value for elt in tableau})
 
-def jouerPartie() -> None:
+def jouerPartie(profondeur_alpha_beta: int) -> None:
     version = lire_choix_utilisateur(
             "Quelle version voulez-vous jouer ?",
             Version)
@@ -329,7 +330,8 @@ def jouerPartie() -> None:
     while not jeu.estFini():
         if jeu.estTourIA: #Partie non fonctionnelle
             print("*******IA*******")
-            score, coup = valMax(jeu, -math.inf, math.inf, PROFONDEUR_ALPHA_BETA)
+            score, coup = valMax(
+                    jeu, -math.inf, math.inf, profondeur_alpha_beta)
             if coup is None:
                 # TODO: meilleur message ?
                 raise RuntimeError("Partie terminée prématurément")
@@ -376,51 +378,17 @@ if __name__ == '__main__':
             help="utilise des lettres latines pour l'affichage des pièces",
             action='store_true')
     parser.add_argument(
-            '-t',
-            '--test-positions',
-            help='argument permettant de lancer des tests positionnels '
-                 '(à supprimer plus tard)',
-            action='store_true')
+            '-p',
+            '--profondeur-alpha-beta',
+            help='change la profondeur de recherche dans alpha-beta',
+            default=PROFONDEUR_ALPHA_BETA)
     args = parser.parse_args()
     if args.sans_unicode:
         Piece.definir_utiliser_symboles_de_pieces_unicode(False)
-    if args.test_positions:
-        echiquier = Echiquier.creer_vierge()
-        tour = Piece(Type.TOUR, Couleur.BLANC)
-        cavalier = Piece(Type.CAVALIER, Couleur.NOIR)
-
-        echiquier.placer(tour, Coordonnees.creer_par_notation('a4'))
-        echiquier.placer(cavalier, Coordonnees.creer_par_notation('d2'))
-        echiquier.placer(
-                Piece(Type.TOUR, Couleur.NOIR),
-                Coordonnees.creer_par_notation('c2'))
-        echiquier.placer(
-                Piece(Type.PION, Couleur.NOIR),
-                Coordonnees.creer_par_notation('c4'))
-        echiquier.placer(
-                Piece(Type.FOU, Couleur.BLANC),
-                Coordonnees.creer_par_notation('a2'))
-        echiquier.placer(
-                Piece(Type.PION, Couleur.BLANC),
-                Coordonnees.creer_par_notation('c1'))
-        echiquier.placer(
-                Piece(Type.ROI, Couleur.NOIR),
-                Coordonnees.creer_par_notation('b2'))
-        echiquier.afficher()
-
-        # Quatre façons d'utiliser une Position avec generer_coups_possibles:
-        print('Coups pour c1')
-        printi(echiquier.generer_coups_possibles(
-            Coordonnees.creer_par_notation('c1')))
-        print('Coups pour a2')
-        printi(echiquier.generer_coups_possibles(
-            Coordonnees(Colonne(0), Traverse(2))))
-        print('Coups pour d2')
-        printi(echiquier.generer_coups_possibles(
-            Coordonnees(Colonne.D, Traverse.DEUX)))
-        print('Coups pour c2')
-        printi(echiquier.generer_coups_possibles((2, 2)))
-
-
-
-    jouerPartie()
+    try:
+        profondeur_alpha_beta: int = int(args.profondeur_alpha_beta)
+    except ValueError:
+        print("Erreur: la valeur de la profondeur alpha-beta "
+              "n'est pas entière.")
+        sys.exit(1)
+    jouerPartie(args.profondeur_alpha_beta)
