@@ -183,11 +183,12 @@ def gagner(jeu: Jeu) -> Score:
 def valMax(
         jeu: Jeu,
         alpha: Score,
-        beta: Score) -> tuple[Score, CoupJouable | None]:
+        beta: Score,
+        profondeur: int) -> tuple[Score, CoupJouable | None]:
     # si c'est un état terminal
     # on retourne le meilleur score obtenu
     score = gagner(jeu)
-    if score == 0 :
+    if score == 0 or profondeur == 0:
         return score, None
 
     lesCoups = jeu.coupsJouablesPossibles()
@@ -199,7 +200,7 @@ def valMax(
     coupMax = None
     for coup in lesCoups :
         prochainJeu = jeu.executerCoupJouable(coup)
-        score, _  = valMin(prochainJeu,alpha,beta)
+        score, _  = valMin(prochainJeu,alpha,beta, profondeur-1)
         if score > scoreMax :
             scoreMax = score
             coupMax = coup
@@ -211,9 +212,10 @@ def valMax(
 def valMin(
         jeu: Jeu,
         alpha: Score,
-        beta: Score) -> tuple[Score, CoupJouable | None]:
+        beta: Score,
+        profondeur: int) -> tuple[Score, CoupJouable | None]:
     score = gagner(jeu)
-    if score == 0 :
+    if score == 0 or profondeur == 0:
         return score, None
 
     lesCoups = jeu.coupsJouablesPossibles()
@@ -225,7 +227,7 @@ def valMin(
     coupMin = None
     for coup in lesCoups :
         prochainJeu = jeu.executerCoupJouable(coup)
-        score,_= valMax(prochainJeu,alpha,beta)
+        score,_= valMax(prochainJeu,alpha,beta, profondeur - 1)
         if score < scoreMin :
             scoreMin = score
             coupMin = coup

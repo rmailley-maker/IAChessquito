@@ -12,3 +12,4 @@ Module contenant des variables globales de configuration du projet.
 # de la méthode de classe Piece.definir_utiliser_symboles_de_pieces_unicode.
 UTILISER_SYMBOLES_DE_PIECES_UNICODE: bool = True
 DIMENSIONS_PLATEAU: int = 4
+PROFONDEUR_ALPHA_BETA: int = 5
