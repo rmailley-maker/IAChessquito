@@ -105,3 +105,10 @@ class CalculNiveauMenaceTestCase(unittest.TestCase):
         self.echiquier.placer(Piece(Type.PION, Couleur.BLANC), (1,2))
         #self.echiquier.afficher()
         self.assertEqual(1, self.echiquier.calcule_niveau_menace((1,2)))
+
+    def test_quand_plusieurs_menace(self):
+        self.echiquier.placer(Piece(Type.TOUR, Couleur.NOIR), (1,1))
+        self.echiquier.placer(Piece(Type.PION, Couleur.BLANC), (1,2))
+        self.echiquier.placer(Piece(Type.DAME, Couleur.NOIR), (1,3))
+        self.echiquier.afficher()
+        self.assertEqual(2, self.echiquier.calcule_niveau_menace((1,2)))
