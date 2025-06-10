@@ -273,7 +273,7 @@ def valMax(
     lesCoups = jeu.coupsJouablesPossibles()
     # Ou bien il n'y a plus de lesCoups à jouer
     if len(lesCoups)==0 :
-        return 0, None
+        return score, None
 
     scoreMax = -math.inf
     coupMax = None
@@ -308,7 +308,7 @@ def valMin(
     lesCoups = jeu.coupsJouablesPossibles()
     # Ou bien il n'y a plus de lesCoups à jouer
     if len(lesCoups)==0 :
-        return 0, None
+        return score, None
 
     scoreMin = math.inf
     coupMin = None
