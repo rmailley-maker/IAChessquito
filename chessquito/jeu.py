@@ -9,7 +9,7 @@ import dataclasses
 import enum
 import math
 
-from .config import DIMENSIONS_PLATEAU
+from .config import DIMENSIONS_PLATEAU, PROFONDEUR_ALPHA_BETA
 from .echiquier import Case, Echiquier
 from .io import lire_choix_utilisateur
 from .piece import Couleur, Piece, Type
@@ -306,7 +306,7 @@ def jouerPartie() -> None:
     while not jeu.estFini():
         if jeu.estTourIA: #Partie non fonctionnelle
             print("*******IA*******")
-            score, coup = valMax(jeu, -math.inf, math.inf)
+            score, coup = valMax(jeu, -math.inf, math.inf, PROFONDEUR_ALPHA_BETA)
             if coup is None:
                 # TODO: meilleur message ?
                 raise RuntimeError("Partie terminée prématurément")
