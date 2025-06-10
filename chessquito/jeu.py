@@ -59,6 +59,7 @@ class Jeu:
 
 
     def placer(self, piece: Piece, position: Position) -> 'Jeu':
+        self.estTourIA = not self.estTourIA
         nouveauJeu = Jeu.construireJeu(self)
         estPieceBlancheRestante = piece in nouveauJeu.piecesBlanchesRestantes
         estPieceNoireRestante = piece in nouveauJeu.piecesNoiresRestantes
@@ -78,6 +79,7 @@ class Jeu:
     def deplacer(self,
                  position_initiale: Position,
                  position_finale: Position) -> 'Jeu':
+        self.estTourIA = not self.estTourIA
         nouveauJeu = Jeu.construireJeu(self)
         nouveauJeu.echiquier.deplacer(position_initiale, position_finale)
         return nouveauJeu
@@ -392,7 +394,6 @@ def jouerPartie(profondeur_alpha_beta: int) -> None:
                 # TODO: meilleur message ?
                 raise RuntimeError("Partie terminée prématurément")
             jeu = jeu.executerCoupJouable(coup)
-            jeu.estTourIA = False
             jeu.echiquier.afficher()
         else:
             print("*******VOUS*******")
@@ -423,7 +424,6 @@ def jouerPartie(profondeur_alpha_beta: int) -> None:
                 pieceAPlacer = Piece(Type(typeAPlacer), jeu.couleurAdversaire)
 
                 jeu = jeu.placer(pieceAPlacer, coordDepart)
-            jeu.estTourIA = True
             jeu.echiquier.afficher()
 
 if __name__ == '__main__':
