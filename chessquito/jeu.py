@@ -160,15 +160,19 @@ class Jeu:
             case Version.REINE :
                 return self.nb_deplacements_sans_prise == 5 or self.nb_pieces == 1
             case Version.REINE_PION :
-                pass
+                piecesBlanches, piecesNoires = self.nombresPiecesBlanchesNoiresSurPlateau()
+                return self.nb_deplacements_sans_prise == 5 or piecesBlanches == 0 or piecesNoires == 0
             case Version.REINE_ROI :
-                pass
+                return self.nb_deplacements_sans_prise == 5 or self.roiEnEchecEtMat()
+                
 
     def piecesRestantesAdversaires(self) -> list[Piece]:
         if self.couleurAdversaire == Couleur.BLANC :
             return self.piecesBlanchesRestantes
         else :
             return self.piecesNoiresRestantes
+    
+
     
     def nombresPiecesBlanchesNoiresSurPlateau(self) -> tuple[int,int]:
         piecesBlanches = 0
@@ -182,6 +186,20 @@ class Jeu:
                     else :
                         piecesNoires += 1
         return piecesBlanches, piecesNoires
+    
+    def roiEnEchecEtMat(self) -> bool :
+        if self.estTourIA :
+            couleurActuelle = self.couleurIA
+        else :
+            couleurActuelle = self.couleurAdversaire
+        for i in range(DIMENSIONS_PLATEAU):
+            for j in range(DIMENSIONS_PLATEAU):
+                piece = self.echiquier[(i,j)]
+                if piece is None :
+                    continue
+                if piece.type is Type.ROI and piece.couleur is couleurActuelle :
+                    return self.echiquier.roi_echec_et_mat((i, j))
+        
                 
 
 

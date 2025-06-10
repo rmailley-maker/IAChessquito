@@ -300,3 +300,22 @@ class Echiquier:
                            generer_coups_tour()),
                        Type.ROI: generer_coups_roi()
                    }[piece.type])
+    
+    def position_est_menacee(self,
+                   position : Position):
+        for i in range(DIMENSIONS_PLATEAU):
+            for j in range(DIMENSIONS_PLATEAU):
+                piece = self.echiquier[(i,j)]
+                if piece is None or self.positions_sont_alliees((i,j), position):
+                    continue
+                for positionPossible in self.generer_coups_possibles((i,j)) :
+                    if positionPossible == position :
+                        return True
+        return False
+    
+    def roi_echec_et_mat(self,
+                         position : Position ):
+        for positionPossible in self.generer_coups_possibles(position):
+            if not self.position_est_menacee(positionPossible):
+                return False
+        return self.position_est_menacee(position)
