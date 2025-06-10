@@ -229,10 +229,26 @@ def calculer_score_placement(piece:Piece) -> Score:
 
 def evaluer_placements(jeu:Jeu) -> Score:
     couleur : Couleur = jeu.couleurActuelle()
-    piecesAPlacer : Piece
-    if(couleur == Couleur.NOIR)
-        
+    pieceAPlacer : Piece = sorted(
+        jeu.piecesNoiresRestantes if couleur is Couleur.NOIR else jeu.piecesBlanchesRestantes, 
+        key=calculer_score_placement)[-1]
+    
+    casesLibres : set[Position]
+    casesMenacees: set[Position]
+    for i in range(DIMENSIONS_PLATEAU):
+        for j in range(DIMENSIONS_PLATEAU):
+            if jeu.echiquier[i,j] is None:
+                casesLibres.add((i,j))
+            if jeu.echiquier.position_est_menacee((i,j)):
+                casesMenacees.add((i,j))
+    
+    casesMilieux: set[Position] = {(1,2), (2,1), (1,1), (2,2)}
+    casesPossible : set[Position] = casesLibres - casesMenacees
 
+    score : Score = calculer_score_placement(pieceAPlacer)
+
+    if not casesPossible:
+        coupsPossible = jeu.echiquier.generer_coups_possibles()
 
 
 def valMax(
