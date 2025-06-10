@@ -188,10 +188,7 @@ class Jeu:
         return piecesBlanches, piecesNoires
     
     def roiEnEchecEtMat(self) -> bool :
-        if self.estTourIA :
-            couleurActuelle = self.couleurIA
-        else :
-            couleurActuelle = self.couleurAdversaire
+        couleurActuelle = self.couleurActuelle()
         for i in range(DIMENSIONS_PLATEAU):
             for j in range(DIMENSIONS_PLATEAU):
                 piece = self.echiquier[(i,j)]
@@ -199,6 +196,12 @@ class Jeu:
                     continue
                 if piece.type is Type.ROI and piece.couleur is couleurActuelle :
                     return self.echiquier.roi_echec_et_mat((i, j))
+
+    def couleurActuelle(self) -> Couleur : 
+        if self.estTourIA :
+            return self.couleurIA
+        else :
+            return self.couleurAdversaire
         
                 
 
