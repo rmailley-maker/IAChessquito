@@ -100,10 +100,7 @@ class Jeu:
                 coordonnees: Coordonnees,
                 resultat: list[CoupJouable]) -> None:
             couleurJoueurCourant : Couleur
-            if(self.estTourIA):
-                couleurJoueurCourant = self.couleurIA
-            else:
-                couleurJoueurCourant = self.couleurAdversaire
+            couleurJoueurCourant = self.couleurActuelle()
 
             piecesRestantes: list[Piece]
             if(couleurJoueurCourant is Couleur.NOIR):
@@ -211,10 +208,7 @@ type Score = float
 
 def gagner(jeu: Jeu) -> Score:
     score = 0
-    if jeu.estTourIA :
-        couleur = jeu.couleurIA
-    else :
-        couleur = jeu.couleurAdversaire
+    couleur = jeu.couleurActuelle()
     for i in range(DIMENSIONS_PLATEAU):
         for j in range(DIMENSIONS_PLATEAU):
             piece = jeu.echiquier[(i,j)]
@@ -397,6 +391,7 @@ def jouerPartie(profondeur_alpha_beta: int) -> None:
             jeu.echiquier.afficher()
         else:
             print("*******VOUS*******")
+            print(f"Il y a eu actuellement {jeu.nb_deplacements_sans_prise} déplacements sans prise.")
             if jeu.initialisationFinie:
 
                 coordDepart = lire_choix_utilisateur(
