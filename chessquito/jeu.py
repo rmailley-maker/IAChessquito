@@ -231,16 +231,18 @@ def calculer_score_placement(piece:Piece) -> Score:
 def evaluer_placements(jeu:Jeu) -> Score:
     casesMilieux: set[Position] = {(1,2), (2,1), (1,1), (2,2)}
     score : Score = 0
-    
+
     for i in range(DIMENSIONS_PLATEAU):
         for j in range(DIMENSIONS_PLATEAU):
             if jeu.echiquier[i,j] is not None:
-                if jeu.echiquier[i,j].couleur is jeu.couleurActuelle():
-                    score += calculer_score_placement(jeu.echiquier[i,j])
-                    score -= jeu.echiquier.calcule_niveau_menace((i,j))
-                    if (i,j) in casesMilieux:
-                        score += 10
-    
+                if jeu.echiquier[i,j].couleur is jeu.couleurIA:
+                    signe = 1
+                else:
+                    signe = -1
+                if (i,j) in casesMilieux:
+                    score += 1 * signe
+                score += calculer_score_placement(jeu.echiquier[i,j]) * signe
+                score -= jeu.echiquier.calcule_niveau_menace((i,j)) * signe
     return score
 
 
