@@ -306,7 +306,7 @@ class Echiquier:
         niveau_menace = 0
         for i in range(DIMENSIONS_PLATEAU):
             for j in range(DIMENSIONS_PLATEAU):
-                piece = self.echiquier[(i,j)]
+                piece = self[(i,j)]
                 if piece is None or self.positions_sont_alliees((i,j), position):
                     continue
                 for positionPossible in self.generer_coups_possibles((i,j)) :

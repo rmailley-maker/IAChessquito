@@ -228,27 +228,21 @@ def calculer_score_placement(piece:Piece) -> Score:
     return (Type.ROI - piece.type) * 100
 
 def evaluer_placements(jeu:Jeu) -> Score:
-    couleur : Couleur = jeu.couleurActuelle()
-    pieceAPlacer : Piece = sorted(
-        jeu.piecesNoiresRestantes if couleur is Couleur.NOIR else jeu.piecesBlanchesRestantes, 
-        key=calculer_score_placement)[-1]
+    casesMilieux: set[Position] = {(1,2), (2,1), (1,1), (2,2)}
+    score : Score = 0
     
-    casesLibres : set[Position]
-    casesMenacees: set[Position]
     for i in range(DIMENSIONS_PLATEAU):
         for j in range(DIMENSIONS_PLATEAU):
-            if jeu.echiquier[i,j] is None:
-                casesLibres.add((i,j))
-            if jeu.echiquier.position_est_menacee((i,j)):
-                casesMenacees.add((i,j))
+            if jeu.echiquier[i,j] is not None:
+                if jeu.echiquier[i,j].couleur is jeu.couleurActuelle():
+                    score += calculer_score_placement(jeu.echiquier[i,j])
+                    score -= jeu.echiquier.calcule_niveau_menace((i,j))
+                    if (i,j) in casesMilieux:
+                        score += 10
+            if jeu.echiquier.calcule_niveau_menace((i,j)):
+                score += 0.1
     
-    casesMilieux: set[Position] = {(1,2), (2,1), (1,1), (2,2)}
-    casesPossible : set[Position] = casesLibres - casesMenacees
-
-    score : Score = calculer_score_placement(pieceAPlacer)
-
-    if not casesPossible:
-        coupsPossible = jeu.echiquier.generer_coups_possibles()
+    return score
 
 
 def valMax(
@@ -258,8 +252,15 @@ def valMax(
         profondeur: int) -> tuple[Score, CoupJouable | None]:
     # si c'est un état terminal
     # on retourne le meilleur score obtenu
-    score = gagner(jeu)
-    if score == 0 or profondeur == 0:
+    quitter : bool = False
+    if jeu.initialisationFinie:
+        quitter = jeu.estFini()
+        score = gagner(jeu)
+    else:
+        score = evaluer_placements(jeu)
+        quitter = jeu.initialisationFinie
+
+    if quitter or profondeur == 0:
         return score, None
 
     lesCoups = jeu.coupsJouablesPossibles()
@@ -285,8 +286,16 @@ def valMin(
         alpha: Score,
         beta: Score,
         profondeur: int) -> tuple[Score, CoupJouable | None]:
-    score = gagner(jeu)
-    if score == 0 or profondeur == 0:
+
+    quitter : bool = False
+    if jeu.initialisationFinie:
+        quitter = jeu.estFini()
+        score = gagner(jeu)
+    else:
+        score = evaluer_placements(jeu)
+        quitter = jeu.initialisationFinie
+
+    if quitter or profondeur == 0:
         return score, None
 
     lesCoups = jeu.coupsJouablesPossibles()
