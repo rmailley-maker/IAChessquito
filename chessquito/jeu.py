@@ -219,16 +219,40 @@ class Jeu:
 type Score = float
 
 def gagner(jeu: Jeu) -> Score:
-    score = 0
-    couleur = jeu.couleurActuelle()
+    score : Score = 0
+    if jeu.estFini() :
+        if jeu.version == Version.REINE_ROI : 
+            if jeu.roiEnEchecEtMat() :
+                if jeu.estTourIA :
+                    score -= 100
+                else :
+                    score += 100
+
+        valeurPiecesBlanches, valeurPiecesNoires = jeu.valeurPiecesRestantes()
+        if valeurPiecesBlanches < valeurPiecesNoires :
+            return score + valeurPiecesNoires*10 if jeu.couleurIA == Couleur.NOIR else score + valeurPiecesNoires*-10
+        else :
+            return score + valeurPiecesBlanches*10 if jeu.couleurIA == Couleur.BLANC else score + valeurPiecesBlanches*-10
+
+    casesMilieux: set[Position] = {(1,2), (2,1), (1,1), (2,2)} 
+
     for i in range(DIMENSIONS_PLATEAU):
         for j in range(DIMENSIONS_PLATEAU):
             piece = jeu.echiquier[(i,j)]
             if piece is not None:
-                if piece.couleur is couleur :
-                    score += piece.type
-                else :
-                    score -= piece.type
+                if jeu.echiquier[i,j].couleur is jeu.couleurIA:
+                    signe = 1
+                else:
+                    signe = -1
+                if (i, j) in casesMilieux :
+                    score += 1 * signe
+                
+                score -= jeu.echiquier.calcule_niveau_menace((i,j)) * signe
+
+                #On peut ajouter un bonus pour la mobilité de la pièce
+                score += len(jeu.echiquier.generer_coups_possibles((i,j))) * signe
+
+                score += piece.type * signe
     return score
 
 def calculer_score_placement(piece:Piece) -> Score:
@@ -267,11 +291,14 @@ def valMax(
         score = evaluer_placements(jeu)
 
     if quitter or profondeur == 0:
+        #print(quitter)
+        #print(f"profondeur : {profondeur}")
         return score, None
 
     lesCoups = jeu.coupsJouablesPossibles()
     # Ou bien il n'y a plus de lesCoups à jouer
     if len(lesCoups)==0 :
+        #print(f"len : {len(lesCoups)}")
         return score, None
 
     scoreMax = -math.inf
@@ -299,14 +326,17 @@ def valMin(
         score = gagner(jeu)
     else:
         score = evaluer_placements(jeu)
-        quitter = jeu.initialisationFinie
+
 
     if quitter or profondeur == 0:
+        #print(quitter)
+        #print(profondeur)
         return score, None
 
     lesCoups = jeu.coupsJouablesPossibles()
     # Ou bien il n'y a plus de lesCoups à jouer
     if len(lesCoups)==0 :
+        #print(len(lesCoups))
         return score, None
 
     scoreMin = math.inf
@@ -402,9 +432,8 @@ def jouerPartie(profondeur_alpha_beta: int) -> None:
             jeu.echiquier.afficher()
         else:
             print("*******VOUS*******")
-            print(f"Il y a eu actuellement {jeu.nb_deplacements_sans_prise} déplacements sans prise.")
             if jeu.initialisationFinie:
-
+                print(f"Il y a eu actuellement {jeu.nb_deplacements_sans_prise} déplacements sans prise.")
                 coordDepart = lire_choix_utilisateur(
                         "Saisie des coordonnées de la pièce à déplacer",
                         Coordonnees)
