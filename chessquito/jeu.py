@@ -440,6 +440,7 @@ def jouerPartie(profondeur_alpha_beta: int) -> None:
                 raise RuntimeError("Partie terminée prématurément")
             jeu = jeu.executerCoupJouable(coup)
             jeu.echiquier.afficher()
+            print(coup[0], " -> ", coup[1])
         else:
             print("*******VOUS*******")
             if jeu.initialisationFinie:
