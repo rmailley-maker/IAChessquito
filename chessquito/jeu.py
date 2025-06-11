@@ -381,17 +381,20 @@ def tableauPiecesEnIntEnum(nom: str, tableau: list[Piece]):
     return enum.IntEnum(nom, {f'{elt}' : elt.type.value for elt in tableau})
 
 def jouerPartie(profondeur_alpha_beta: int) -> None:
-    version = lire_choix_utilisateur(
-            "Quelle version voulez-vous jouer ?",
-            Version)
+    version = Version(
+            lire_choix_utilisateur(
+                "Quelle version voulez-vous jouer ?",
+                Version))
 
-    reponse = lire_choix_utilisateur(
-            "Qui commence en premier ?",
-            PremierJoueur)
+    reponse = PremierJoueur(
+            lire_choix_utilisateur(
+                "Qui commence en premier ?",
+                PremierJoueur))
 
-    couleur = lire_choix_utilisateur(
-            "Quelle couleur de pièces choisissez-vous ?",
-            Couleur)
+    couleur = Couleur(
+            lire_choix_utilisateur(
+                "Quelle couleur de pièces choisissez-vous ?",
+                Couleur))
 
     #Peu importe les versions, il y a toujours ces 3 mêmes pièces
     piecesBlanchesRestantes = [
@@ -415,7 +418,7 @@ def jouerPartie(profondeur_alpha_beta: int) -> None:
 
     estTourIA = reponse == PremierJoueur.IA
 
-    couleurAdversaire = Couleur(couleur)
+    couleurAdversaire = couleur
     match couleur :
         case Couleur.BLANC :
             couleurIA = Couleur.NOIR
