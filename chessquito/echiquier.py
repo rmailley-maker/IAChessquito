@@ -113,6 +113,8 @@ class Echiquier:
             position_finale :Position) -> bool:
         """Déplace une pièce sur l'échiquier d'une position à l'autre.
 
+        Elle retourne vrai si le déplacement a été effectué sans prise, faux sinon.
+
         Cette méthode peut échouer en lançant une exception `CoupInvalide`.
 
         Si aucune pièce ne se trouve sur la position initiale, cette méthode

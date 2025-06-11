@@ -87,7 +87,8 @@ class Jeu:
                  position_finale: Position) -> 'Jeu':
         nouveauJeu = Jeu.construireJeu(self)
         nouveauJeu.estTourIA = not self.estTourIA
-        #deplacer de Echiquier renvoit maintenant un booléen pour dire si le déplacement réalisé était avec une prise
+        #deplacer de Echiquier renvoit maintenant un booléen pour dire si le déplacement réalisé était avec une prise. Elle 
+        #retourne vrai si le déplacement a été fait sans prise, faux sinon.
         if nouveauJeu.echiquier.deplacer(position_initiale, position_finale) :
             nouveauJeu.nb_deplacements_sans_prise += 1
         else:
