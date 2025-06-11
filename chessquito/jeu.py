@@ -386,7 +386,7 @@ def jouerPartie(profondeur_alpha_beta: int) -> None:
                 "Qui commence en premier ?",
                 PremierJoueur))
 
-    couleur = Couleur(
+    couleurAdversaire = Couleur(
             lire_choix_utilisateur(
                 "Quelle couleur de pièces choisissez-vous ?",
                 Couleur))
@@ -413,8 +413,7 @@ def jouerPartie(profondeur_alpha_beta: int) -> None:
 
     estTourIA = reponse == PremierJoueur.IA
 
-    couleurAdversaire = couleur
-    match couleur :
+    match couleurAdversaire :
         case Couleur.BLANC :
             couleurIA = Couleur.NOIR
         case Couleur.NOIR:
