@@ -65,8 +65,8 @@ class Jeu:
 
 
     def placer(self, piece: Piece, position: Position) -> 'Jeu':
-        self.estTourIA = not self.estTourIA
         nouveauJeu = Jeu.construireJeu(self)
+        nouveauJeu.estTourIA = not self.estTourIA
         estPieceBlancheRestante = piece in nouveauJeu.piecesBlanchesRestantes
         estPieceNoireRestante = piece in nouveauJeu.piecesNoiresRestantes
         if(estPieceBlancheRestante or estPieceNoireRestante) :
@@ -85,8 +85,8 @@ class Jeu:
     def deplacer(self,
                  position_initiale: Position,
                  position_finale: Position) -> 'Jeu':
-        self.estTourIA = not self.estTourIA
         nouveauJeu = Jeu.construireJeu(self)
+        nouveauJeu.estTourIA = not self.estTourIA
         #deplacer de Echiquier renvoit maintenant un booléen pour dire si le déplacement réalisé était avec une prise
         if nouveauJeu.echiquier.deplacer(position_initiale, position_finale) :
             nouveauJeu.nb_deplacements_sans_prise += 1
