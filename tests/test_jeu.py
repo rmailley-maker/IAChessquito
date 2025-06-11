@@ -127,3 +127,47 @@ class CalculValeursPiecesRestantes(unittest.TestCase):
             Coordonnees.creer_par_notation('b2')
         )
         self.assertEqual((3, 6), self.jeu.valeurPiecesRestantes())
+
+class VerifierNombreDeDeplacementsSansPrise(unittest.TestCase):
+
+    def test_deplacement_sans_prise(self):
+        self.jeu = Jeu(
+                Echiquier.creer_vierge(),
+                piecesBlanchesRestantes = [
+                    Piece(Type.TOUR, Couleur.BLANC),
+                    Piece(Type.FOU, Couleur.BLANC),
+                    Piece(Type.CAVALIER, Couleur.BLANC),
+                    Piece(Type.DAME, Couleur.BLANC)],
+                piecesNoiresRestantes= [
+                    Piece(Type.TOUR, Couleur.NOIR),
+                    Piece(Type.FOU, Couleur.NOIR),
+                    Piece(Type.CAVALIER, Couleur.NOIR),
+                    Piece(Type.DAME, Couleur.NOIR)],
+                estTourIA=True,
+                couleurAdversaire=Couleur.BLANC,
+                couleurIA=Couleur.NOIR,
+                version=Version.REINE)
+        self.jeu.echiquier.placer(
+            Piece(Type.TOUR, Couleur.BLANC),
+            Coordonnees.creer_par_notation('a4')
+        )
+        self.jeu.echiquier.placer(
+            Piece(Type.FOU, Couleur.BLANC),
+            Coordonnees.creer_par_notation('a3')
+        )
+        self.jeu.echiquier.placer(
+            Piece(Type.CAVALIER, Couleur.NOIR),
+            Coordonnees.creer_par_notation('b2')
+        )
+
+        nouveauJeu = self.jeu.deplacer(Coordonnees.creer_par_notation('a4'),
+                          Coordonnees.creer_par_notation('b4'))
+        print()
+        nouveauJeu.echiquier.afficher()
+        self.assertEqual(nouveauJeu.nb_deplacements_sans_prise, 1)
+
+        nouveauJeuDeux = nouveauJeu.deplacer(Coordonnees.creer_par_notation('b2'),
+                                     Coordonnees.creer_par_notation('d3'))
+        nouveauJeuDeux.echiquier.afficher()
+
+        self.assertEqual(2, nouveauJeuDeux.nb_deplacements_sans_prise)

@@ -110,7 +110,7 @@ class Echiquier:
     def deplacer(
             self,
             position_initiale: Position,
-            position_finale :Position) -> None:
+            position_finale :Position) -> bool:
         """Déplace une pièce sur l'échiquier d'une position à l'autre.
 
         Cette méthode peut échouer en lançant une exception `CoupInvalide`.
@@ -122,6 +122,7 @@ class Echiquier:
         se trouvant sur la position initiale, cette méthode lance une exception
         `CoupIllegal`.
         """
+        deplacement_sans_prise = False
         piece: Case = self[position_initiale]
         if piece is None:
             raise CoupAPartirDeCaseVide(str(position_initiale))
@@ -130,8 +131,11 @@ class Echiquier:
         if position_finale not in coups_possibles:
             raise CoupIllegal(
                     f"{position_finale} n'appartient pas à: {coups_possibles}")
+        if self[position_finale] is None :
+            deplacement_sans_prise = True
         self[position_finale] = piece
         self[position_initiale] = None
+        return deplacement_sans_prise
 
     @staticmethod
     def indice_est_dans_echiquier(i: int) -> bool:

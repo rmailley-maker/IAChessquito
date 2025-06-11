@@ -42,20 +42,21 @@ class Jeu:
     nb_deplacements_sans_prise: int = 0
     initialisationFinie: bool = False
 
-    @staticmethod
-    def construireJeu(jeu) -> 'Jeu':
+    @classmethod
+    def construireJeu(cls, jeu) -> 'Jeu':
         nouveauEchiquier = Echiquier.deepcopyEchiquier(jeu.echiquier)
         nouveauPiecesBlanchesRestantes = copy.deepcopy(jeu.piecesBlanchesRestantes)
         nouveauPiecesNoiresRestantes = copy.deepcopy(jeu.piecesNoiresRestantes)
-        return Jeu(nouveauEchiquier
+        return cls(nouveauEchiquier
                    , nouveauPiecesBlanchesRestantes
                    , nouveauPiecesNoiresRestantes
                    , jeu.estTourIA
                    , jeu.couleurAdversaire
                    , jeu.couleurIA
+                   , jeu.version
                    , jeu.nb_pieces
                    , jeu.nb_deplacements_sans_prise
-                   , jeu.version)
+                   , jeu.initialisationFinie)
 
 
     def placer(self, piece: Piece, position: Position) -> 'Jeu':
@@ -81,7 +82,9 @@ class Jeu:
                  position_finale: Position) -> 'Jeu':
         self.estTourIA = not self.estTourIA
         nouveauJeu = Jeu.construireJeu(self)
-        nouveauJeu.echiquier.deplacer(position_initiale, position_finale)
+        #deplacer de Echiquier renvoit maintenant un booléen pour dire si le déplacement réalisé était avec une prise
+        if nouveauJeu.echiquier.deplacer(position_initiale, position_finale) :
+            nouveauJeu.nb_deplacements_sans_prise += 1
         return nouveauJeu
 
     def executerCoupJouable(self, coup: CoupJouable) -> 'Jeu':
