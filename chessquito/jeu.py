@@ -24,6 +24,11 @@ from .utils import printi
 # - une Coordonnees de départ si la partie est en cours
 type CoupJouable = tuple[Coordonnees, Coordonnees] | tuple[Piece, Coordonnees]
 
+class Version(enum.IntEnum):
+    REINE = 1
+    REINE_PION = 2
+    REINE_ROI = 3
+
 @dataclasses.dataclass
 class Jeu:
     """
@@ -37,7 +42,7 @@ class Jeu:
     estTourIA: bool
     couleurAdversaire: Couleur
     couleurIA: Couleur
-    version : int
+    version : Version
     nb_pieces: int = 0
     nb_deplacements_sans_prise: int = 0
     initialisationFinie: bool = False
@@ -194,7 +199,7 @@ class Jeu:
                     else :
                         piecesNoires += 1
         return piecesBlanches, piecesNoires
-    
+
     def roiEnEchecEtMat(self) -> bool :
         couleurActuelle = self.couleurActuelle()
         for i in range(DIMENSIONS_PLATEAU):
@@ -365,11 +370,6 @@ def valMin(
         if beta <= alpha :
             break
     return scoreMin, coupMin
-
-class Version(enum.IntEnum):
-    REINE = 1
-    REINE_PION = 2
-    REINE_ROI = 3
 
 class PremierJoueur(enum.IntEnum):
     IA = 0
