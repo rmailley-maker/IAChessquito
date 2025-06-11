@@ -90,6 +90,8 @@ class Jeu:
         #deplacer de Echiquier renvoit maintenant un booléen pour dire si le déplacement réalisé était avec une prise
         if nouveauJeu.echiquier.deplacer(position_initiale, position_finale) :
             nouveauJeu.nb_deplacements_sans_prise += 1
+        else:
+            nouveauJeu.nb_deplacements_sans_prise = 0
         return nouveauJeu
 
     def executerCoupJouable(self, coup: CoupJouable) -> 'Jeu':
