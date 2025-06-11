@@ -49,19 +49,7 @@ class Jeu:
 
     @classmethod
     def construireJeu(cls, jeu) -> 'Jeu':
-        nouveauEchiquier = Echiquier.deepcopyEchiquier(jeu.echiquier)
-        nouveauPiecesBlanchesRestantes = copy.deepcopy(jeu.piecesBlanchesRestantes)
-        nouveauPiecesNoiresRestantes = copy.deepcopy(jeu.piecesNoiresRestantes)
-        return cls(nouveauEchiquier
-                   , nouveauPiecesBlanchesRestantes
-                   , nouveauPiecesNoiresRestantes
-                   , jeu.estTourIA
-                   , jeu.couleurAdversaire
-                   , jeu.couleurIA
-                   , jeu.version
-                   , jeu.nb_pieces
-                   , jeu.nb_deplacements_sans_prise
-                   , jeu.initialisationFinie)
+        return copy.deepcopy(jeu)
 
 
     def placer(self, piece: Piece, position: Position) -> 'Jeu':
@@ -87,8 +75,8 @@ class Jeu:
                  position_finale: Position) -> 'Jeu':
         nouveauJeu = Jeu.construireJeu(self)
         nouveauJeu.estTourIA = not self.estTourIA
-        #deplacer de Echiquier renvoit maintenant un booléen pour dire si le déplacement réalisé était avec une prise. Elle 
-        #retourne vrai si le déplacement a été fait sans prise, faux sinon.
+        #deplacer de Echiquier renvoit maintenant un booléen pour dire 
+        # si le déplacement réalisé a été sans prise de pièces
         if nouveauJeu.echiquier.deplacer(position_initiale, position_finale) :
             nouveauJeu.nb_deplacements_sans_prise += 1
         else:

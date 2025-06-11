@@ -69,10 +69,6 @@ class Echiquier:
             plateau.append([None] * DIMENSIONS_PLATEAU)
         return Echiquier(plateau)
 
-    @staticmethod
-    def deepcopyEchiquier(echiquier) -> 'Echiquier':
-        return Echiquier(copy.deepcopy(echiquier.plateau))
-
     def __getitem__(self, position: Position) -> Case:
         coordonnees = position_vers_coordonnees(position)
         return self.plateau[coordonnees.traverse][coordonnees.colonne]
