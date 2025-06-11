@@ -277,14 +277,15 @@ def evaluer_placements(jeu:Jeu) -> Score:
 
     for i in range(DIMENSIONS_PLATEAU):
         for j in range(DIMENSIONS_PLATEAU):
-            if jeu.echiquier[i,j] is not None:
-                if jeu.echiquier[i,j].couleur is jeu.couleurIA:
+            piece = jeu.echiquier[(i,j)]
+            if piece is not None:
+                if piece.couleur is jeu.couleurIA:
                     signe = 1
                 else:
                     signe = -1
                 if (i,j) in casesMilieux:
                     score += 1 * signe
-                score += calculer_score_placement(jeu.echiquier[i,j]) * signe
+                score += calculer_score_placement(piece) * signe
                 score -= jeu.echiquier.calcule_niveau_menace((i,j)) * signe
     return score
 
