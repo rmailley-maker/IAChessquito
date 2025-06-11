@@ -156,12 +156,12 @@ class Jeu:
     def estFini(self) -> bool:
         match self.version :
             case Version.REINE :
-                return self.nb_deplacements_sans_prise == 5 or self.nb_pieces == 1
+                return self.initialisationFinie and (self.nb_deplacements_sans_prise == 5 or self.nb_pieces == 1)
             case Version.REINE_PION :
                 piecesBlanches, piecesNoires = self.nombresPiecesBlanchesNoiresSurPlateau()
-                return self.nb_deplacements_sans_prise == 5 or piecesBlanches == 0 or piecesNoires == 0
+                return self.initialisationFinie and (self.nb_deplacements_sans_prise == 5 or piecesBlanches == 0 or piecesNoires == 0)
             case Version.REINE_ROI :
-                return self.nb_deplacements_sans_prise == 5 or self.roiEnEchecEtMat()
+                return self.initialisationFinie and (self.nb_deplacements_sans_prise == 5 or self.roiEnEchecEtMat())
                 
 
     def piecesRestantesAdversaires(self) -> list[Piece]:
@@ -265,7 +265,6 @@ def valMax(
         score = gagner(jeu)
     else:
         score = evaluer_placements(jeu)
-        quitter = jeu.initialisationFinie
 
     if quitter or profondeur == 0:
         return score, None
