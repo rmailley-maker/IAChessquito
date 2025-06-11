@@ -204,13 +204,14 @@ class Jeu:
                     continue
                 if piece.type is Type.ROI and piece.couleur is couleurActuelle :
                     return self.echiquier.roi_echec_et_mat((i, j))
+        raise RuntimeError("roi non trouvé sur l'échiquier")
 
-    def couleurActuelle(self) -> Couleur : 
+    def couleurActuelle(self) -> Couleur :
         if self.estTourIA :
             return self.couleurIA
         else :
             return self.couleurAdversaire
-    
+
     def valeurPiecesRestantes(self) -> tuple[int, int] :
         valeurPiecesIA = 0
         valeurPiecesAdversaire= 0
