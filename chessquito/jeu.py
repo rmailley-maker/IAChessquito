@@ -310,14 +310,11 @@ def valMax(
         score = evaluer_placements(jeu)
 
     if quitter or profondeur == 0:
-        #print(quitter)
-        #print(f"profondeur : {profondeur}")
         return score, None
 
     lesCoups = jeu.coupsJouablesPossibles()
     # Ou bien il n'y a plus de lesCoups à jouer
     if len(lesCoups)==0 :
-        #print(f"len : {len(lesCoups)}")
         return score, None
 
     scoreMax = -math.inf
@@ -348,14 +345,11 @@ def valMin(
 
 
     if quitter or profondeur == 0:
-        #print(quitter)
-        #print(profondeur)
         return score, None
 
     lesCoups = jeu.coupsJouablesPossibles()
     # Ou bien il n'y a plus de lesCoups à jouer
     if len(lesCoups)==0 :
-        #print(len(lesCoups))
         return score, None
 
     scoreMin = math.inf
