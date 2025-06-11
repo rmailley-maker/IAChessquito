@@ -83,7 +83,9 @@ class Coordonnees:
                 raise IndexError('Coordonnees ne peut être indexée que par 0 '
                                  'ou 1 en tant que tuple (Traverse, Colonne).')
 
-    def __eq__(self, autre: 'Position') -> bool:
+    def __eq__(self, autre) -> bool:
+        if not isinstance(self, Position):
+            return NotImplemented
         return (self[0], self[1]) == (autre[0], autre[1])
 
     def __repr__(self):
