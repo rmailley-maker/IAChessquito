@@ -225,14 +225,14 @@ class Jeu:
                 else :
                     valeurPiecesAdversaire += piece.type
         return valeurPiecesIA, valeurPiecesAdversaire
-   
-                
+
+
 type Score = float
 
 def gagner(jeu: Jeu) -> Score:
     score : Score = 0
     if jeu.estFini() :
-        if jeu.version == Version.REINE_ROI : 
+        if jeu.version is Version.REINE_ROI :
             if jeu.roiEnEchecEtMat() :
                 if jeu.estTourIA :
                     score -= 100
@@ -240,28 +240,30 @@ def gagner(jeu: Jeu) -> Score:
                     score += 100
 
         valeurPiecesBlanches, valeurPiecesNoires = jeu.valeurPiecesRestantes()
+        positif_pour_noir = 1 if jeu.couleurIA is Couleur.NOIR else -1
         if valeurPiecesBlanches < valeurPiecesNoires :
-            return score + valeurPiecesNoires*10 if jeu.couleurIA == Couleur.NOIR else score + valeurPiecesNoires*-10
+            return score + valeurPiecesNoires * 10 * positif_pour_noir
         else :
-            return score + valeurPiecesBlanches*10 if jeu.couleurIA == Couleur.BLANC else score + valeurPiecesBlanches*-10
+            return score + valeurPiecesBlanches * 10 * (-positif_pour_noir)
 
-    casesMilieux: set[Position] = {(1,2), (2,1), (1,1), (2,2)} 
+    casesMilieux: set[Position] = {(1,2), (2,1), (1,1), (2,2)}
 
     for i in range(DIMENSIONS_PLATEAU):
         for j in range(DIMENSIONS_PLATEAU):
             piece = jeu.echiquier[(i,j)]
             if piece is not None:
-                if jeu.echiquier[i,j].couleur is jeu.couleurIA:
+                if piece.couleur is jeu.couleurIA:
                     signe = 1
                 else:
                     signe = -1
                 if (i, j) in casesMilieux :
                     score += 1 * signe
-                
+
                 score -= jeu.echiquier.calcule_niveau_menace((i,j)) * signe
 
                 #On peut ajouter un bonus pour la mobilité de la pièce
-                score += len(jeu.echiquier.generer_coups_possibles((i,j))) * signe
+                coups_possibles = jeu.echiquier.generer_coups_possibles((i,j))
+                score += len(list(coups_possibles)) * signe
 
                 score += piece.type * signe
     return score
