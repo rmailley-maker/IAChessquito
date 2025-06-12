@@ -443,27 +443,39 @@ class PremierJoueur(enum.IntEnum):
     IA = 0
     VOUS = 1
 
+@dataclasses.dataclass
+class JeuConfig:
+    version: Version | None
+    premier_joueur: PremierJoueur | None
+    couleur_adversaire: Couleur | None
+    temps_limite_niveau: int
+    temps_limite_max: int
+    profondeur_alpha_beta_max: int
+    log_info: bool
+
 # NOTE: le type de retour de cette fonction ne peut pas être vérifié
 #       statiquement car l'IntEnum est créée dynamiquement à l'exécution.
 #       On ne le renseigne donc pas dans le "prototype" de la fonction.
 def tableauPiecesEnIntEnum(nom: str, tableau: frozenset[Piece]):
     return enum.IntEnum(nom, {f'{elt}' : elt.type.value for elt in tableau})
 
-def jouerPartie(temps_limite_niveau: int, temps_limite_max: int) -> None:
-    version = Version(
-            lire_choix_utilisateur(
-                "Quelle version voulez-vous jouer ?",
-                Version))
+def jouerPartie(jConfig: JeuConfig) -> None:
+    if jConfig.version is None:
+        jConfig.version = Version(
+                lire_choix_utilisateur(
+                    "Quelle version voulez-vous jouer ?",
+                    Version))
+    if jConfig.premier_joueur is None:
+        jConfig.premier_joueur = PremierJoueur(
+                lire_choix_utilisateur(
+                    "Qui commence en premier ?",
+                    PremierJoueur))
 
-    reponse = PremierJoueur(
-            lire_choix_utilisateur(
-                "Qui commence en premier ?",
-                PremierJoueur))
-
-    couleurAdversaire = Couleur(
-            lire_choix_utilisateur(
-                "Quelle couleur de pièces choisissez-vous ?",
-                Couleur))
+    if jConfig.couleur_adversaire is None:
+        jConfig.couleur_adversaire = Couleur(
+                lire_choix_utilisateur(
+                    "Quelle couleur de pièces choisissez-vous ?",
+                    Couleur))
 
     #Peu importe les versions, il y a toujours ces 3 mêmes pièces
     piecesBlanchesRestantes = [
@@ -474,7 +486,7 @@ def jouerPartie(temps_limite_niveau: int, temps_limite_max: int) -> None:
             Piece(Type.TOUR, Couleur.NOIR),
             Piece(Type.FOU, Couleur.NOIR),
             Piece(Type.CAVALIER, Couleur.NOIR)]
-    match version :
+    match jConfig.version :
         case Version.REINE :
             piecesBlanchesRestantes.append(Piece(Type.DAME, Couleur.BLANC))
             piecesNoiresRestantes.append(Piece(Type.DAME, Couleur.NOIR))
@@ -485,9 +497,9 @@ def jouerPartie(temps_limite_niveau: int, temps_limite_max: int) -> None:
             piecesBlanchesRestantes.append(Piece(Type.ROI, Couleur.BLANC))
             piecesNoiresRestantes.append(Piece(Type.ROI, Couleur.NOIR))
 
-    estTourIA = reponse == PremierJoueur.IA
+    estTourIA = jConfig.premier_joueur is PremierJoueur.IA
 
-    match couleurAdversaire :
+    match jConfig.couleur_adversaire :
         case Couleur.BLANC :
             couleurIA = Couleur.NOIR
         case Couleur.NOIR:
@@ -497,9 +509,9 @@ def jouerPartie(temps_limite_niveau: int, temps_limite_max: int) -> None:
               frozenset(piecesBlanchesRestantes),
               frozenset(piecesNoiresRestantes),
               estTourIA,
-              couleurAdversaire,
+              jConfig.couleur_adversaire,
               couleurIA,
-              version)
+              jConfig.version)
 
     print("******* Bascule dans le game *****")
     jeu.echiquier.afficher()
@@ -515,10 +527,11 @@ def jouerPartie(temps_limite_niveau: int, temps_limite_max: int) -> None:
                 heuristique = evaluer_placements
             profondeur_atteinte = 0
             for profondeur in range(1, PROFONDEUR_ALPHA_BETA_MAX + 1):
-                #print(f"Nouvelle recherche de profondeur: {profondeur:2d}, "
-                #      f"lancée après: {time.time() - temps_debut:2.3f}s")
+                if jConfig.log_info:
+                    print(f"Nouvelle recherche de profondeur: {profondeur:2d},"
+                          f" lancée après: {time.time() - temps_debut:2.3f}s")
                 with multiprocessing.pool.ThreadPool() as pool:
-                    if int(time.time() - temps_debut) > temps_limite_max:
+                    if (time.time() - temps_debut) > jConfig.temps_limite_max:
                         break
                     try:
                         score, coup = pool.apply_async(
@@ -527,7 +540,8 @@ def jouerPartie(temps_limite_niveau: int, temps_limite_max: int) -> None:
                                  -math.inf,
                                  math.inf,
                                  profondeur,
-                                 heuristique)).get(timeout=temps_limite_niveau)
+                                 heuristique)).get(
+                                         timeout=jConfig.temps_limite_niveau)
                         if coup is None:
                             # TODO: meilleur message ?
                             raise RuntimeError("Partie terminée prématurément")
@@ -609,14 +623,57 @@ if __name__ == '__main__':
             help="change la limite de temps pour l'exécution totale de "
                  "alpha beta",
             default=TEMPS_LIMITE_MAX)
+    parser.add_argument(
+            '-d',
+            '--profondeur-max',
+            help='change la profondeur max de recherche alpha-beta',
+            default=PROFONDEUR_ALPHA_BETA_MAX)
+    parser.add_argument(
+            '-v',
+            '--version',
+            help='selectionne la version du jeu (Version)',
+            default=None)
+    parser.add_argument(
+            '-p',
+            '--premier-joueur',
+            help='selectionne le premier joueur (PremierJoueur)',
+            default=None)
+    parser.add_argument(
+            '-c',
+            '--couleur-adversaire',
+            help='selectionne la couleur du joueur adverse (Couleur)',
+            default=None)
+    parser.add_argument(
+            '-l',
+            '--log-info',
+            help='baisse le niveau du logging au niveau de deboggage',
+            action='store_true')
     args = parser.parse_args()
     if args.sans_unicode:
         Piece.definir_utiliser_symboles_de_pieces_unicode(False)
     try:
-        temps_limite_niveau: int = int(args.temps_limite_niveau)
-        temps_limite_max: int = int(args.temps_limite_max)
+        if args.version is not None:
+            args.version = Version(int(args.version))
+        if args.premier_joueur is not None:
+            args.premier_joueur = PremierJoueur(int(args.premier_joueur))
+        if args.couleur_adversaire is not None:
+            args.couleur_adversaire = Couleur(int(args.couleur_adversaire))
     except ValueError:
-        print("Erreur: la valeur de la profondeur alpha-beta "
+        print("Erreur: l'une des options de selection choisie ne fait pas "
+              "partie des choix possibles.")
+        sys.exit(1)
+    jConfig: JeuConfig
+    try:
+        jConfig = JeuConfig(
+                args.version,
+                args.premier_joueur,
+                args.couleur_adversaire,
+                temps_limite_niveau=int(args.temps_limite_niveau),
+                temps_limite_max=int(args.temps_limite_max),
+                profondeur_alpha_beta_max=args.profondeur_max,
+                log_info=args.log_info)
+    except ValueError:
+        print("Erreur: une des options de configurations temporelles passées "
               "n'est pas entière.")
         sys.exit(1)
-    jouerPartie(temps_limite_niveau, temps_limite_max)
+    jouerPartie(jConfig)
