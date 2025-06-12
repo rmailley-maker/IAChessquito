@@ -93,8 +93,6 @@ class Jeu:
     def placer(self, piece: Piece, position: Position) -> 'Jeu':
         nouveauPiecesBlanchesRestantes = self.piecesBlanchesRestantes
         nouveauPiecesNoiresRestantes = self.piecesNoiresRestantes
-        estPieceBlancheRestante = piece in self.piecesBlanchesRestantes
-        estPieceNoireRestante = piece in self.piecesNoiresRestantes
         if piece in self.piecesBlanchesRestantes:
             nouveauPiecesBlanchesRestantes -= frozenset({ piece })
         elif piece in self.piecesNoiresRestantes:
