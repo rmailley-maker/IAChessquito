@@ -9,6 +9,7 @@ import dataclasses
 import enum
 import math
 import sys
+from typing import Callable
 
 from .config import DIMENSIONS_PLATEAU, PROFONDEUR_ALPHA_BETA
 from .echiquier import Case, Echiquier, CaseDejaOccupee, CoupAPartirDeCaseVide, CoupIllegal
@@ -23,6 +24,11 @@ from .utils import printi
 # - une Piece si la partie est en cours d'initialisation
 # - une Coordonnees de départ si la partie est en cours
 type CoupJouable = tuple[Coordonnees, Coordonnees] | tuple[Piece, Coordonnees]
+
+# Type représentant les fonctions d'heuristiques.
+# Une fonction d'heuristique prend un jeu en paramètre et l'évalue.
+# Elle renvoie le score obtenu, et un booléen indiquant si c'est un état terminal ou non.
+type Heuristique = Callable[[Jeu], tuple[Score, bool]]
 
 class Version(enum.IntEnum):
     REINE = 1
@@ -75,8 +81,9 @@ class Jeu:
                  position_finale: Position) -> 'Jeu':
         nouveauJeu = Jeu.construireJeu(self)
         nouveauJeu.estTourIA = not self.estTourIA
-        #deplacer de Echiquier renvoit maintenant un booléen pour dire 
-        # si le déplacement réalisé a été sans prise de pièces
+
+        #deplacer de Echiquier renvoit maintenant un booléen pour dire si le déplacement réalisé était avec une prise. Elle
+        #retourne vrai si le déplacement a été fait sans prise, faux sinon.
         if nouveauJeu.echiquier.deplacer(position_initiale, position_finale) :
             nouveauJeu.nb_deplacements_sans_prise += 1
         else:
@@ -106,6 +113,10 @@ class Jeu:
                 piecesRestantes = self.piecesNoiresRestantes
             else:
                 piecesRestantes = self.piecesBlanchesRestantes
+
+            if self.version is Version.REINE_ROI and couleurJoueurCourant is self.couleurIA and len(piecesRestantes) == 4:
+                resultat.append((Piece(Type.ROI, self.couleurIA), coordonnees))
+                return
 
             for piece in piecesRestantes:
                 resultat.append((piece, coordonnees))
@@ -225,7 +236,7 @@ class Jeu:
 
 type Score = float
 
-def gagner(jeu: Jeu) -> Score:
+def gagner(jeu: Jeu) -> tuple[Score, bool]:
     score : Score = 0
     if jeu.estFini() :
         if jeu.version is Version.REINE_ROI :
@@ -262,12 +273,12 @@ def gagner(jeu: Jeu) -> Score:
                 score += len(list(coups_possibles)) * signe
 
                 score += piece.type * signe
-    return score
+    return score, jeu.estFini()
 
 def calculer_score_placement(piece:Piece) -> Score:
     return (Type.ROI - piece.type) * 100
 
-def evaluer_placements(jeu:Jeu) -> Score:
+def evaluer_placements(jeu:Jeu) -> tuple[Score, bool]:
     casesMilieux: set[Position] = {(1,2), (2,1), (1,1), (2,2)}
     score : Score = 0
 
@@ -283,22 +294,18 @@ def evaluer_placements(jeu:Jeu) -> Score:
                     score += 1 * signe
                 score += calculer_score_placement(piece) * signe
                 score -= jeu.echiquier.calcule_niveau_menace((i,j)) * signe
-    return score
+    return score, jeu.initialisationFinie
 
 
 def valMax(
         jeu: Jeu,
         alpha: Score,
         beta: Score,
-        profondeur: int) -> tuple[Score, CoupJouable | None]:
+        profondeur: int,
+        heuristique : Heuristique) -> tuple[Score, CoupJouable | None]:
     # si c'est un état terminal
     # on retourne le meilleur score obtenu
-    quitter : bool = False
-    if jeu.initialisationFinie:
-        quitter = jeu.estFini()
-        score = gagner(jeu)
-    else:
-        score = evaluer_placements(jeu)
+    score,quitter = heuristique(jeu)
 
     if quitter or profondeur == 0:
         return score, None
@@ -312,7 +319,7 @@ def valMax(
     coupMax = None
     for coup in lesCoups :
         prochainJeu = jeu.executerCoupJouable(coup)
-        score, _  = valMin(prochainJeu,alpha,beta, profondeur-1)
+        score, _  = valMin(prochainJeu,alpha,beta, profondeur-1, heuristique)
         if score > scoreMax :
             scoreMax = score
             coupMax = coup
@@ -325,15 +332,10 @@ def valMin(
         jeu: Jeu,
         alpha: Score,
         beta: Score,
-        profondeur: int) -> tuple[Score, CoupJouable | None]:
+        profondeur: int,
+        heuristique : Heuristique) -> tuple[Score, CoupJouable | None]:
 
-    quitter : bool = False
-    if jeu.initialisationFinie:
-        quitter = jeu.estFini()
-        score = gagner(jeu)
-    else:
-        score = evaluer_placements(jeu)
-
+    score,quitter = heuristique(jeu)
 
     if quitter or profondeur == 0:
         return score, None
@@ -347,7 +349,7 @@ def valMin(
     coupMin = None
     for coup in lesCoups :
         prochainJeu = jeu.executerCoupJouable(coup)
-        score,_= valMax(prochainJeu,alpha,beta, profondeur - 1)
+        score,_= valMax(prochainJeu,alpha,beta, profondeur - 1, heuristique)
         if score < scoreMin :
             scoreMin = score
             coupMin = coup
@@ -425,7 +427,7 @@ def jouerPartie(profondeur_alpha_beta: int) -> None:
         if jeu.estTourIA: #Partie non fonctionnelle
             print("*******IA*******")
             score, coup = valMax(
-                    jeu, -math.inf, math.inf, profondeur_alpha_beta)
+                    jeu, -math.inf, math.inf, profondeur_alpha_beta, gagner if jeu.initialisationFinie else evaluer_placements)
             if coup is None:
                 # TODO: meilleur message ?
                 raise RuntimeError("Partie terminée prématurément")
@@ -435,7 +437,7 @@ def jouerPartie(profondeur_alpha_beta: int) -> None:
         else:
             print("*******VOUS*******")
             if jeu.initialisationFinie:
-                while True : 
+                while True :
                     print(f"Il y a eu actuellement {jeu.nb_deplacements_sans_prise} déplacements sans prise.")
                     coordDepart = lire_choix_utilisateur(
                             "Saisie des coordonnées de la pièce à déplacer",
@@ -446,15 +448,15 @@ def jouerPartie(profondeur_alpha_beta: int) -> None:
                             "Saisie des coordonnées de sa future case",
                             Coordonnees)
 
-                    try : 
+                    try :
                         jeu = jeu.deplacer(coordDepart, coordFinal)
                         break
                     except CoupAPartirDeCaseVide :
-                        print() 
+                        print()
                         print("******ERREUR*********")
                         print(f"La case {coordDepart} est vide. Veuillez resaissir une case : ")
                     except CoupIllegal :
-                        print() 
+                        print()
                         print("******ERREUR*********")
                         print(f"La position finale {coordFinal} de la pièce {jeu.echiquier[coordDepart]} n'est pas un coup possible.")
 
@@ -466,18 +468,18 @@ def jouerPartie(profondeur_alpha_beta: int) -> None:
                         tableauPiecesEnIntEnum(
                             "PiecesBlanchesRestantes",
                             jeu.piecesRestantesAdversaires()))
-                while True : 
+                while True :
                     coordDepart = lire_choix_utilisateur(
                             "Saisie des coordonnées de la pièce à placer",
                             Coordonnees)
-                    
+
                     pieceAPlacer = Piece(Type(typeAPlacer), jeu.couleurAdversaire)
 
-                    try : 
+                    try :
                         jeu = jeu.placer(pieceAPlacer, coordDepart)
                         break
                     except CaseDejaOccupee :
-                        print() 
+                        print()
                         print("******ERREUR*********")
                         print(f"La case {coordDepart} est déjà occupée. Veuillez resaissir une case : ")
 
