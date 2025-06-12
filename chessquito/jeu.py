@@ -184,6 +184,18 @@ class Jeu:
             coups = self.echiquier.generer_coups_possibles(coordonnees)
             resultat.extend([(coordonnees, coup) for coup in coups])
 
+        def privilegierMilieuEtCoins(coupJouable: CoupJouable) -> int:
+            if self.initialisationFinie:
+                coup, _ = coupJouable
+            else:
+                _, coup = coupJouable
+            if coup in CASES_MILIEU:
+                return 1
+            elif coup in CASES_COIN:
+                return 2
+            else:
+                return 3
+
         if(self.estFini()):
             return []
         else:
@@ -207,6 +219,7 @@ class Jeu:
                         if caseActuelle is not None:
                             continue
                         calculerCoupsInitiaux(coordonnees, resultat)
+            resultat.sort(key=privilegierMilieuEtCoins)
             return resultat
 
     def estFini(self) -> bool:
