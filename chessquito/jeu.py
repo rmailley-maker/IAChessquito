@@ -100,6 +100,21 @@ class Jeu:
                 nb_deplacements_sans_prise=nb_deplacements_sans_prise,
                 initialisationFinie=initialisationFinie)
 
+    def __eq__(self, o):
+        if not isinstance(o, Jeu):
+            return NotImplemented
+        return (self.echiquier == o.echiquier and
+                self.piecesBlanchesRestantes == o.piecesBlanchesRestantes and
+                self.piecesNoiresRestantes == o.piecesNoiresRestantes and
+                self.estTourIA == o.estTourIA and
+                self.couleurAdversaire == o.couleurAdversaire and
+                self.couleurIA == o.couleurIA and
+                self.version == o.version and
+                self.nb_pieces == o.nb_pieces and
+                self.nb_deplacements_sans_prise == \
+                        o.nb_deplacements_sans_prise and
+                self.initialisationFinie == o.initialisationFinie)
+
     def placer(self, piece: Piece, position: Position) -> 'Jeu':
         nouveauPiecesBlanchesRestantes = self.piecesBlanchesRestantes
         nouveauPiecesNoiresRestantes = self.piecesNoiresRestantes

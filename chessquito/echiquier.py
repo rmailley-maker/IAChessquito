@@ -73,6 +73,11 @@ class Echiquier:
         coordonnees = position_vers_coordonnees(position)
         return self.plateau[coordonnees.traverse][coordonnees.colonne]
 
+    def __eq__(self, o):
+        if not isinstance(o, Echiquier):
+            return NotImplemented
+        return self.plateau == o.plateau
+
     def __hash__(self):
         return hash(tuple([v for traverse in self.plateau for v in traverse]))
 
