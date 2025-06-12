@@ -108,7 +108,7 @@ class Jeu:
         elif piece in self.piecesNoiresRestantes:
             nouveauPiecesNoiresRestantes -= frozenset({ piece })
         else:
-            raise PieceDejaPlacee("La pièce {piece} est déjà présente sur l'échiquier")
+            raise PieceDejaPlacee(f"La pièce {piece} est déjà présente sur l'échiquier")
         nouveauNb_pieces = self.nb_pieces + 1
         nouveauInitialisationFinie = self.initialisationFinie
         if nouveauNb_pieces == 8:
