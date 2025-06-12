@@ -11,7 +11,7 @@ import math
 import sys
 
 from .config import DIMENSIONS_PLATEAU, PROFONDEUR_ALPHA_BETA
-from .echiquier import Case, Echiquier, CaseDejaOccupee
+from .echiquier import Case, Echiquier, CaseDejaOccupee, CoupAPartirDeCaseVide, CoupIllegal
 from .io import lire_choix_utilisateur
 from .piece import Couleur, Piece, Type
 from .position import Colonne, Coordonnees, Position, Traverse
@@ -435,16 +435,28 @@ def jouerPartie(profondeur_alpha_beta: int) -> None:
         else:
             print("*******VOUS*******")
             if jeu.initialisationFinie:
-                print(f"Il y a eu actuellement {jeu.nb_deplacements_sans_prise} déplacements sans prise.")
-                coordDepart = lire_choix_utilisateur(
-                        "Saisie des coordonnées de la pièce à déplacer",
-                        Coordonnees)
-                print()
+                while True : 
+                    print(f"Il y a eu actuellement {jeu.nb_deplacements_sans_prise} déplacements sans prise.")
+                    coordDepart = lire_choix_utilisateur(
+                            "Saisie des coordonnées de la pièce à déplacer",
+                            Coordonnees)
+                    print()
 
-                coordFinal = lire_choix_utilisateur(
-                        "Saisie des coordonnées de sa future case",
-                        Coordonnees)
-                jeu = jeu.deplacer(coordDepart, coordFinal)
+                    coordFinal = lire_choix_utilisateur(
+                            "Saisie des coordonnées de sa future case",
+                            Coordonnees)
+
+                    try : 
+                        jeu = jeu.deplacer(coordDepart, coordFinal)
+                        break
+                    except CoupAPartirDeCaseVide :
+                        print() 
+                        print("******ERREUR*********")
+                        print(f"La case {coordDepart} est vide. Veuillez resaissir une case : ")
+                    except CoupIllegal :
+                        print() 
+                        print("******ERREUR*********")
+                        print(f"La position finale {coordFinal} de la pièce {jeu.echiquier[coordDepart]} n'est pas un coup possible.")
 
             else:
                 print("Voici les pièces restantes à placer : ")
@@ -464,7 +476,9 @@ def jouerPartie(profondeur_alpha_beta: int) -> None:
                     try : 
                         jeu = jeu.placer(pieceAPlacer, coordDepart)
                         break
-                    except CaseDejaOccupee : 
+                    except CaseDejaOccupee :
+                        print() 
+                        print("******ERREUR*********")
                         print(f"La case {coordDepart} est déjà occupée. Veuillez resaissir une case : ")
 
             jeu.echiquier.afficher()
