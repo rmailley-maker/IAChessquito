@@ -9,11 +9,16 @@ import dataclasses
 import enum
 import functools
 import math
+import multiprocessing
+import multiprocessing.pool
 import sys
-from typing import Callable
+import time
+import typing
 
-from .config import DIMENSIONS_PLATEAU, PROFONDEUR_ALPHA_BETA
-from .echiquier import Case, Echiquier, CaseDejaOccupee, CoupAPartirDeCaseVide, CoupIllegal
+from .config import DIMENSIONS_PLATEAU, PROFONDEUR_ALPHA_BETA_MAX, \
+                    TEMPS_LIMITE_NIVEAU, TEMPS_LIMITE_MAX
+from .echiquier import Case, Echiquier, CaseDejaOccupee, \
+                       CoupAPartirDeCaseVide, CoupIllegal
 from .io import lire_choix_utilisateur
 from .piece import Couleur, Piece, Type
 from .position import Colonne, Coordonnees, Position, Traverse
@@ -28,8 +33,9 @@ type CoupJouable = tuple[Coordonnees, Coordonnees] | tuple[Piece, Coordonnees]
 
 # Type représentant les fonctions d'heuristiques.
 # Une fonction d'heuristique prend un jeu en paramètre et l'évalue.
-# Elle renvoie le score obtenu, et un booléen indiquant si c'est un état terminal ou non.
-type Heuristique = Callable[[Jeu], tuple[Score, bool]]
+# Elle renvoie le score obtenu, et un booléen indiquant si c'est un état
+# terminal ou non.
+type Heuristique = typing.Callable[[Jeu], tuple[Score, bool]]
 
 CASES_MILIEU: set[Position] = {(1,2), (2,1), (1,1), (2,2)}
 CASES_COIN: set[Position] = {(0,0), (3,3), (0,3), (3,0)}
@@ -443,7 +449,7 @@ class PremierJoueur(enum.IntEnum):
 def tableauPiecesEnIntEnum(nom: str, tableau: frozenset[Piece]):
     return enum.IntEnum(nom, {f'{elt}' : elt.type.value for elt in tableau})
 
-def jouerPartie(profondeur_alpha_beta: int) -> None:
+def jouerPartie(temps_limite_niveau: int, temps_limite_max: int) -> None:
     version = Version(
             lire_choix_utilisateur(
                 "Quelle version voulez-vous jouer ?",
@@ -501,14 +507,38 @@ def jouerPartie(profondeur_alpha_beta: int) -> None:
     while not jeu.estFini():
         if jeu.estTourIA: #Partie non fonctionnelle
             print("*******IA*******")
-            score, coup = valMax(
-                    jeu, -math.inf, math.inf, profondeur_alpha_beta, gagner if jeu.initialisationFinie else evaluer_placements)
-            if coup is None:
-                # TODO: meilleur message ?
-                raise RuntimeError("Partie terminée prématurément")
-            jeu = jeu.executerCoupJouable(coup)
+            temps_debut = time.time()
+            meilleur_coup: CoupJouable
+            if jeu.initialisationFinie:
+                heuristique = gagner
+            else:
+                heuristique = evaluer_placements
+            profondeur_atteinte = 0
+            for profondeur in range(1, PROFONDEUR_ALPHA_BETA_MAX + 1):
+                #print(f"Nouvelle recherche de profondeur: {profondeur:2d}, "
+                #      f"lancée après: {time.time() - temps_debut:2.3f}s")
+                with multiprocessing.pool.ThreadPool() as pool:
+                    if int(time.time() - temps_debut) > temps_limite_max:
+                        break
+                    try:
+                        score, coup = pool.apply_async(
+                                valMax,
+                                (jeu,
+                                 -math.inf,
+                                 math.inf,
+                                 profondeur,
+                                 heuristique)).get(timeout=temps_limite_niveau)
+                        if coup is None:
+                            # TODO: meilleur message ?
+                            raise RuntimeError("Partie terminée prématurément")
+                        meilleur_coup = coup
+                        profondeur_atteinte = profondeur
+                    except multiprocessing.TimeoutError:
+                        break
+            print(f"Profondeur max du coup calculé: {profondeur_atteinte:2d}")
+            jeu = jeu.executerCoupJouable(meilleur_coup)
             jeu.echiquier.afficher()
-            print(coup[0], " -> ", coup[1])
+            print(meilleur_coup[0], " -> ", meilleur_coup[1])
         else:
             print("*******VOUS*******")
             if jeu.initialisationFinie:
@@ -568,17 +598,25 @@ if __name__ == '__main__':
             help="utilise des lettres latines pour l'affichage des pièces",
             action='store_true')
     parser.add_argument(
-            '-p',
-            '--profondeur-alpha-beta',
-            help='change la profondeur de recherche dans alpha-beta',
-            default=PROFONDEUR_ALPHA_BETA)
+            '-n',
+            '--temps-limite-niveau',
+            help="change la limite de temps pour l'exécution d'une profondeur "
+                 "donnée de alpha beta",
+            default=TEMPS_LIMITE_NIVEAU)
+    parser.add_argument(
+            '-m',
+            '--temps-limite-max',
+            help="change la limite de temps pour l'exécution totale de "
+                 "alpha beta",
+            default=TEMPS_LIMITE_MAX)
     args = parser.parse_args()
     if args.sans_unicode:
         Piece.definir_utiliser_symboles_de_pieces_unicode(False)
     try:
-        profondeur_alpha_beta: int = int(args.profondeur_alpha_beta)
+        temps_limite_niveau: int = int(args.temps_limite_niveau)
+        temps_limite_max: int = int(args.temps_limite_max)
     except ValueError:
         print("Erreur: la valeur de la profondeur alpha-beta "
               "n'est pas entière.")
         sys.exit(1)
-    jouerPartie(profondeur_alpha_beta)
+    jouerPartie(temps_limite_niveau, temps_limite_max)
