@@ -7,6 +7,7 @@ import argparse
 import copy
 import dataclasses
 import enum
+import functools
 import math
 import sys
 from typing import Callable
@@ -35,7 +36,7 @@ class Version(enum.IntEnum):
     REINE_PION = 2
     REINE_ROI = 3
 
-@dataclasses.dataclass
+@dataclasses.dataclass(frozen=True)
 class Jeu:
     """
         Classe représentant une partie de ChessQuito.
@@ -43,8 +44,8 @@ class Jeu:
         Dans cette classe, on conserve les variables nécessaires au déroulement du jeu.
     """
     echiquier: Echiquier
-    piecesBlanchesRestantes: list[Piece]
-    piecesNoiresRestantes: list[Piece]
+    piecesBlanchesRestantes: frozenset[Piece]
+    piecesNoiresRestantes: frozenset[Piece]
     estTourIA: bool
     couleurAdversaire: Couleur
     couleurIA: Couleur
@@ -53,42 +54,81 @@ class Jeu:
     nb_deplacements_sans_prise: int = 0
     initialisationFinie: bool = False
 
-    @classmethod
-    def construireJeu(cls, jeu) -> 'Jeu':
-        return copy.deepcopy(jeu)
-
+    def reconstruire(
+            self,
+            echiquier=None,
+            piecesBlanchesRestantes=None,
+            piecesNoiresRestantes=None,
+            estTourIA=None,
+            nb_pieces=None,
+            nb_deplacements_sans_prise=None,
+            initialisationFinie=None) -> 'Jeu':
+        """Retourne une copie du Jeu, avec certains de ses champs modifiés."""
+        if echiquier is None:
+            echiquier = self.echiquier
+        if piecesBlanchesRestantes is None:
+            piecesBlanchesRestantes = self.piecesBlanchesRestantes
+        if piecesNoiresRestantes is None:
+            piecesNoiresRestantes = self.piecesNoiresRestantes
+        if estTourIA is None:
+            estTourIA = self.estTourIA
+        if nb_pieces is None:
+            nb_pieces = self.nb_pieces
+        if nb_deplacements_sans_prise is None:
+            nb_deplacements_sans_prise = self.nb_deplacements_sans_prise
+        if initialisationFinie is None:
+            initialisationFinie = self.initialisationFinie
+        return Jeu(
+                echiquier,
+                piecesBlanchesRestantes,
+                piecesNoiresRestantes,
+                estTourIA,
+                self.couleurAdversaire,
+                self.couleurIA,
+                version=self.version,
+                nb_pieces=nb_pieces,
+                nb_deplacements_sans_prise=nb_deplacements_sans_prise,
+                initialisationFinie=initialisationFinie)
 
     def placer(self, piece: Piece, position: Position) -> 'Jeu':
-        nouveauJeu = Jeu.construireJeu(self)
-        nouveauJeu.estTourIA = not self.estTourIA
-        estPieceBlancheRestante = piece in nouveauJeu.piecesBlanchesRestantes
-        estPieceNoireRestante = piece in nouveauJeu.piecesNoiresRestantes
-        if(estPieceBlancheRestante or estPieceNoireRestante) :
-            nouveauJeu.echiquier.placer(piece, position)
-            nouveauJeu.nb_pieces += 1
-            if(nouveauJeu.nb_pieces == 8):
-                nouveauJeu.initialisationFinie = True
-            if(estPieceBlancheRestante):
-                nouveauJeu.piecesBlanchesRestantes.remove(piece)
-            else :
-                nouveauJeu.piecesNoiresRestantes.remove(piece)
-        else :
+        nouveauPiecesBlanchesRestantes = self.piecesBlanchesRestantes
+        nouveauPiecesNoiresRestantes = self.piecesNoiresRestantes
+        estPieceBlancheRestante = piece in self.piecesBlanchesRestantes
+        estPieceNoireRestante = piece in self.piecesNoiresRestantes
+        if piece in self.piecesBlanchesRestantes:
+            nouveauPiecesBlanchesRestantes -= frozenset({ piece })
+        elif piece in self.piecesNoiresRestantes:
+            nouveauPiecesNoiresRestantes -= frozenset({ piece })
+        else:
+            # TODO: lancer une exception
             print("pièce déjà placée")
-        return nouveauJeu
+        nouveauNb_pieces = self.nb_pieces + 1
+        nouveauInitialisationFinie = self.initialisationFinie
+        if nouveauNb_pieces == 8:
+            nouveauInitialisationFinie = True
+        return self.reconstruire(
+                echiquier=self.echiquier.placer(piece, position),
+                piecesBlanchesRestantes=nouveauPiecesBlanchesRestantes,
+                piecesNoiresRestantes=nouveauPiecesNoiresRestantes,
+                estTourIA=not self.estTourIA,
+                nb_pieces=nouveauNb_pieces,
+                initialisationFinie=nouveauInitialisationFinie)
 
     def deplacer(self,
                  position_initiale: Position,
                  position_finale: Position) -> 'Jeu':
-        nouveauJeu = Jeu.construireJeu(self)
-        nouveauJeu.estTourIA = not self.estTourIA
-
-        #deplacer de Echiquier renvoit maintenant un booléen pour dire si le déplacement réalisé était avec une prise. Elle
-        #retourne vrai si le déplacement a été fait sans prise, faux sinon.
-        if nouveauJeu.echiquier.deplacer(position_initiale, position_finale) :
-            nouveauJeu.nb_deplacements_sans_prise += 1
+        nouveauNb_deplacements_sans_prise = self.nb_deplacements_sans_prise
+        nouveauEchiquier, avecPrise = self.echiquier.deplacer(
+                position_initiale,
+                position_finale)
+        if avecPrise:
+            nouveauNb_deplacements_sans_prise += 1
         else:
-            nouveauJeu.nb_deplacements_sans_prise = 0
-        return nouveauJeu
+            nouveauNb_deplacements_sans_prise = 0
+        return self.reconstruire(
+                echiquier=nouveauEchiquier,
+                estTourIA=not self.estTourIA,
+                nb_deplacements_sans_prise=nouveauNb_deplacements_sans_prise)
 
     def executerCoupJouable(self, coup: CoupJouable) -> 'Jeu':
         """Exécute un coup jouable en fonction de l'état de la partie.
@@ -108,7 +148,7 @@ class Jeu:
             couleurJoueurCourant : Couleur
             couleurJoueurCourant = self.couleurActuelle()
 
-            piecesRestantes: list[Piece]
+            piecesRestantes: frozenset[Piece]
             if(couleurJoueurCourant is Couleur.NOIR):
                 piecesRestantes = self.piecesNoiresRestantes
             else:
@@ -181,7 +221,7 @@ class Jeu:
                          self.roiEnEchecEtMat()))
 
 
-    def piecesRestantesAdversaires(self) -> list[Piece]:
+    def piecesRestantesAdversaires(self) -> frozenset[Piece]:
         if self.couleurAdversaire == Couleur.BLANC :
             return self.piecesBlanchesRestantes
         else :
@@ -297,6 +337,7 @@ def evaluer_placements(jeu:Jeu) -> tuple[Score, bool]:
     return score, jeu.initialisationFinie
 
 
+@functools.cache
 def valMax(
         jeu: Jeu,
         alpha: Score,
@@ -328,6 +369,7 @@ def valMax(
             break
     return scoreMax, coupMax
 
+@functools.cache
 def valMin(
         jeu: Jeu,
         alpha: Score,
@@ -365,7 +407,7 @@ class PremierJoueur(enum.IntEnum):
 # NOTE: le type de retour de cette fonction ne peut pas être vérifié
 #       statiquement car l'IntEnum est créée dynamiquement à l'exécution.
 #       On ne le renseigne donc pas dans le "prototype" de la fonction.
-def tableauPiecesEnIntEnum(nom: str, tableau: list[Piece]):
+def tableauPiecesEnIntEnum(nom: str, tableau: frozenset[Piece]):
     return enum.IntEnum(nom, {f'{elt}' : elt.type.value for elt in tableau})
 
 def jouerPartie(profondeur_alpha_beta: int) -> None:
@@ -413,8 +455,8 @@ def jouerPartie(profondeur_alpha_beta: int) -> None:
             couleurIA = Couleur.BLANC
 
     jeu = Jeu(Echiquier.creer_vierge(),
-              piecesBlanchesRestantes,
-              piecesNoiresRestantes,
+              frozenset(piecesBlanchesRestantes),
+              frozenset(piecesNoiresRestantes),
               estTourIA,
               couleurAdversaire,
               couleurIA,
@@ -462,7 +504,7 @@ def jouerPartie(profondeur_alpha_beta: int) -> None:
 
             else:
                 print("Voici les pièces restantes à placer : ")
-                print(jeu.piecesRestantesAdversaires())
+                print(set(jeu.piecesRestantesAdversaires()))
                 typeAPlacer = lire_choix_utilisateur(
                         "Choisisser la pièce : ",
                         tableauPiecesEnIntEnum(
