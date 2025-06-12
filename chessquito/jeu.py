@@ -11,7 +11,7 @@ import math
 import sys
 
 from .config import DIMENSIONS_PLATEAU, PROFONDEUR_ALPHA_BETA
-from .echiquier import Case, Echiquier
+from .echiquier import Case, Echiquier, CaseDejaOccupee
 from .io import lire_choix_utilisateur
 from .piece import Couleur, Piece, Type
 from .position import Colonne, Coordonnees, Position, Traverse
@@ -454,13 +454,19 @@ def jouerPartie(profondeur_alpha_beta: int) -> None:
                         tableauPiecesEnIntEnum(
                             "PiecesBlanchesRestantes",
                             jeu.piecesRestantesAdversaires()))
-                coordDepart = lire_choix_utilisateur(
-                        "Saisie des coordonnées de la pièce à placer",
-                        Coordonnees)
+                while True : 
+                    coordDepart = lire_choix_utilisateur(
+                            "Saisie des coordonnées de la pièce à placer",
+                            Coordonnees)
+                    
+                    pieceAPlacer = Piece(Type(typeAPlacer), jeu.couleurAdversaire)
 
-                pieceAPlacer = Piece(Type(typeAPlacer), jeu.couleurAdversaire)
+                    try : 
+                        jeu = jeu.placer(pieceAPlacer, coordDepart)
+                        break
+                    except CaseDejaOccupee : 
+                        print(f"La case {coordDepart} est déjà occupée. Veuillez resaissir une case : ")
 
-                jeu = jeu.placer(pieceAPlacer, coordDepart)
             jeu.echiquier.afficher()
 
 if __name__ == '__main__':
