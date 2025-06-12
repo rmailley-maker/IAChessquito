@@ -36,6 +36,13 @@ class Version(enum.IntEnum):
     REINE_PION = 2
     REINE_ROI = 3
 
+class PieceDejaPlacee(Exception):
+    """
+    Exception lancée lors d'une tentative de placement d'une pièce alors
+    que celle-ci avait déjà été placée (lors d'une initialisation de partie).
+    """
+
+
 @dataclasses.dataclass(frozen=True)
 class Jeu:
     """
@@ -98,8 +105,7 @@ class Jeu:
         elif piece in self.piecesNoiresRestantes:
             nouveauPiecesNoiresRestantes -= frozenset({ piece })
         else:
-            # TODO: lancer une exception
-            print("pièce déjà placée")
+            raise PieceDejaPlacee("La pièce {piece} est déjà présente sur l'échiquier")
         nouveauNb_pieces = self.nb_pieces + 1
         nouveauInitialisationFinie = self.initialisationFinie
         if nouveauNb_pieces == 8:
