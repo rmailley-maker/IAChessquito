@@ -50,7 +50,7 @@ Case = Piece | None
 # (voir la correspondance dans l'Enum Colonne), dans le sens alphabétique.
 Plateau = list[list[Case]]
 
-@dataclasses.dataclass
+@dataclasses.dataclass(frozen=True)
 class Echiquier:
     """Classe représentant un échiquier et calculant les coups possibles.
 
@@ -73,9 +73,8 @@ class Echiquier:
         coordonnees = position_vers_coordonnees(position)
         return self.plateau[coordonnees.traverse][coordonnees.colonne]
 
-    def __setitem__(self, position: Position, case: Case) -> None:
-        coordonnees = position_vers_coordonnees(position)
-        self.plateau[coordonnees.traverse][coordonnees.colonne] = case
+    def __hash__(self):
+        return hash(tuple([v for traverse in self.plateau for v in traverse]))
 
     def afficher(self) -> None:
         """Affiche l'échiquier sur la sortie standard."""
@@ -93,7 +92,7 @@ class Echiquier:
             print(f"{c.name}   ", end="")
         print()
 
-    def placer(self, piece: Piece, position: Position) -> None:
+    def placer(self, piece: Piece, position: Position) -> 'Echiquier':
         """Place une nouvelle pièce sur l'échiquier à la position indiquée.
 
         Si l'échiquier possède déjà une pièce à la position donnée, cette
@@ -101,15 +100,19 @@ class Echiquier:
         """
         if self[position] is not None:
             raise CaseDejaOccupee(f"{position}: {self[position]}")
-        self[position] = piece
+        coordonnees = position_vers_coordonnees(position)
+        nPlateau = copy.deepcopy(self.plateau)
+        nPlateau[coordonnees.traverse][coordonnees.colonne] = piece
+        return Echiquier(nPlateau)
 
     def deplacer(
             self,
             position_initiale: Position,
-            position_finale :Position) -> bool:
+            position_finale :Position) -> tuple['Echiquier', bool]:
         """Déplace une pièce sur l'échiquier d'une position à l'autre.
 
-        Elle retourne vrai si le déplacement a été effectué sans prise, faux sinon.
+        Elle retourne vrai si le déplacement a été effectué sans prise,
+        faux sinon.
 
         Cette méthode peut échouer en lançant une exception `CoupInvalide`.
 
@@ -125,15 +128,17 @@ class Echiquier:
         if piece is None:
             raise CoupAPartirDeCaseVide(str(position_initiale))
         coups_possibles = self.generer_coups_possibles(position_initiale)
+        position_initiale = position_vers_coordonnees(position_initiale)
         position_finale = position_vers_coordonnees(position_finale)
         if position_finale not in coups_possibles:
             raise CoupIllegal(
                     f"{position_finale} n'appartient pas à: {coups_possibles}")
         if self[position_finale] is None :
             deplacement_sans_prise = True
-        self[position_finale] = piece
-        self[position_initiale] = None
-        return deplacement_sans_prise
+        nPlateau = copy.deepcopy(self.plateau)
+        nPlateau[position_finale.traverse][position_finale.colonne] = piece
+        nPlateau[position_initiale.traverse][position_initiale.colonne] =  None
+        return Echiquier(nPlateau), deplacement_sans_prise
 
     @staticmethod
     def indice_est_dans_echiquier(i: int) -> bool:
@@ -302,7 +307,7 @@ class Echiquier:
                            generer_coups_tour()),
                        Type.ROI: generer_coups_roi()
                    }[piece.type])
-    
+
     def calcule_niveau_menace(self,
                    position : Position) -> int:
         niveau_menace = 0
@@ -315,7 +320,7 @@ class Echiquier:
                     if positionPossible == position :
                         niveau_menace += 1
         return niveau_menace
-    
+
     def roi_echec_et_mat(self,
                          position : Position ):
         for positionPossible in self.generer_coups_possibles(position):
