@@ -31,6 +31,9 @@ type CoupJouable = tuple[Coordonnees, Coordonnees] | tuple[Piece, Coordonnees]
 # Elle renvoie le score obtenu, et un booléen indiquant si c'est un état terminal ou non.
 type Heuristique = Callable[[Jeu], tuple[Score, bool]]
 
+CASES_MILIEU: set[Position] = {(1,2), (2,1), (1,1), (2,2)}
+CASES_COIN: set[Position] = {(0,0), (3,3), (0,3), (3,0)}
+
 class Version(enum.IntEnum):
     REINE = 1
     REINE_PION = 2
@@ -297,7 +300,6 @@ def gagner(jeu: Jeu) -> tuple[Score, bool]:
         else :
             return score + valeurPiecesBlanches * 10 * (-positif_pour_noir), True
 
-    casesMilieux: set[Position] = {(1,2), (2,1), (1,1), (2,2)}
 
     for i in range(DIMENSIONS_PLATEAU):
         for j in range(DIMENSIONS_PLATEAU):
@@ -307,7 +309,7 @@ def gagner(jeu: Jeu) -> tuple[Score, bool]:
                     signe = 1
                 else:
                     signe = -1
-                if (i, j) in casesMilieux :
+                if (i, j) in CASES_MILIEU :
                     score += 1 * signe
 
                 score -= jeu.echiquier.calcule_niveau_menace((i,j)) * signe
@@ -323,7 +325,6 @@ def calculer_score_placement(piece:Piece) -> Score:
     return (Type.ROI - piece.type) * 100
 
 def evaluer_placements(jeu:Jeu) -> tuple[Score, bool]:
-    casesMilieux: set[Position] = {(1,2), (2,1), (1,1), (2,2)}
     score : Score = 0
 
     for i in range(DIMENSIONS_PLATEAU):
@@ -334,7 +335,7 @@ def evaluer_placements(jeu:Jeu) -> tuple[Score, bool]:
                     signe = 1
                 else:
                     signe = -1
-                if (i,j) in casesMilieux:
+                if (i,j) in CASES_MILIEU:
                     score += 1 * signe
                 score += calculer_score_placement(piece) * signe
                 score -= jeu.echiquier.calcule_niveau_menace((i,j)) * signe
