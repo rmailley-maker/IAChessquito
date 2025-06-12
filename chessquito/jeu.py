@@ -287,9 +287,9 @@ def gagner(jeu: Jeu) -> tuple[Score, bool]:
         valeurPiecesBlanches, valeurPiecesNoires = jeu.valeurPiecesRestantes()
         positif_pour_noir = 1 if jeu.couleurIA is Couleur.NOIR else -1
         if valeurPiecesBlanches < valeurPiecesNoires :
-            return score + valeurPiecesNoires * 10 * positif_pour_noir
+            return score + valeurPiecesNoires * 10 * positif_pour_noir, True
         else :
-            return score + valeurPiecesBlanches * 10 * (-positif_pour_noir)
+            return score + valeurPiecesBlanches * 10 * (-positif_pour_noir), True
 
     casesMilieux: set[Position] = {(1,2), (2,1), (1,1), (2,2)}
 
