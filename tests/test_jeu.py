@@ -24,22 +24,22 @@ class EvaluerPlacementTestCase(unittest.TestCase):
                 couleurAdversaire=Couleur.BLANC,
                 couleurIA=Couleur.NOIR,
                 version=Version.REINE)
-        self.jeu.echiquier = Echiquier.creer_vierge()
-        self.assertEqual(0, evaluer_placements(self.jeu))
+        #self.jeu.echiquier = Echiquier.creer_vierge()
+        self.assertEqual( (0, False), evaluer_placements(self.jeu))
 
     def test_echiquier_un_allie(self):
         self.jeu = Jeu(
                 Echiquier.creer_vierge(),
-                piecesBlanchesRestantes = [
+                piecesBlanchesRestantes = frozenset([
                     Piece(Type.TOUR, Couleur.BLANC),
                     Piece(Type.FOU, Couleur.BLANC),
                     Piece(Type.CAVALIER, Couleur.BLANC),
-                    Piece(Type.DAME, Couleur.BLANC)],
-                piecesNoiresRestantes= [
+                    Piece(Type.DAME, Couleur.BLANC)]),
+                piecesNoiresRestantes= frozenset([
                     Piece(Type.TOUR, Couleur.NOIR),
                     Piece(Type.FOU, Couleur.NOIR),
                     Piece(Type.CAVALIER, Couleur.NOIR),
-                    Piece(Type.DAME, Couleur.NOIR)],
+                    Piece(Type.DAME, Couleur.NOIR)]),
                 estTourIA=True,
                 couleurAdversaire=Couleur.BLANC,
                 couleurIA=Couleur.NOIR,
@@ -47,34 +47,34 @@ class EvaluerPlacementTestCase(unittest.TestCase):
         #self.jeu = self.jeu.placer(
         #        Piece(Type.FOU, Couleur.NOIR),
         #        Coordonnees.creer_par_notation('a1'))
-        self.jeu.echiquier.placer(
+        self.nouveauJeu = self.jeu.placer(
                 Piece(Type.FOU, Couleur.NOIR),
                 Coordonnees.creer_par_notation('a1'))
         #self.jeu.echiquier.afficher()
-        self.assertEqual(400, evaluer_placements(self.jeu))
+        self.assertEqual( (400,False) , evaluer_placements(self.nouveauJeu))
 
     def test_echiquier_un_allie_milieu(self):
         self.jeu = Jeu(
                 Echiquier.creer_vierge(),
-                piecesBlanchesRestantes = [
+                piecesBlanchesRestantes = frozenset([
                     Piece(Type.TOUR, Couleur.BLANC),
                     Piece(Type.FOU, Couleur.BLANC),
                     Piece(Type.CAVALIER, Couleur.BLANC),
-                    Piece(Type.DAME, Couleur.BLANC)],
-                piecesNoiresRestantes= [
+                    Piece(Type.DAME, Couleur.BLANC)]),
+                piecesNoiresRestantes= frozenset([
                     Piece(Type.TOUR, Couleur.NOIR),
                     Piece(Type.FOU, Couleur.NOIR),
                     Piece(Type.CAVALIER, Couleur.NOIR),
-                    Piece(Type.DAME, Couleur.NOIR)],
+                    Piece(Type.DAME, Couleur.NOIR)]),
                 estTourIA=True,
                 couleurAdversaire=Couleur.BLANC,
                 couleurIA=Couleur.NOIR,
                 version=Version.REINE)
-        self.jeu.echiquier.placer(
+        self.nouveauJeu = self.jeu.placer(
                 Piece(Type.FOU, Couleur.NOIR),
                 Coordonnees.creer_par_notation('b2'))
         #self.jeu.echiquier.afficher()
-        self.assertEqual(401, evaluer_placements(self.jeu))
+        self.assertEqual( (401,False), evaluer_placements(self.nouveauJeu))
 
 class CalculValeursPiecesRestantes(unittest.TestCase):
 
@@ -100,67 +100,67 @@ class CalculValeursPiecesRestantes(unittest.TestCase):
     def test_echiquier_non_vide(self):
         self.jeu = Jeu(
                 Echiquier.creer_vierge(),
-                piecesBlanchesRestantes = [
+                piecesBlanchesRestantes = frozenset([
                     Piece(Type.TOUR, Couleur.BLANC),
                     Piece(Type.FOU, Couleur.BLANC),
                     Piece(Type.CAVALIER, Couleur.BLANC),
-                    Piece(Type.DAME, Couleur.BLANC)],
-                piecesNoiresRestantes= [
+                    Piece(Type.DAME, Couleur.BLANC)]),
+                piecesNoiresRestantes= frozenset([
                     Piece(Type.TOUR, Couleur.NOIR),
                     Piece(Type.FOU, Couleur.NOIR),
                     Piece(Type.CAVALIER, Couleur.NOIR),
-                    Piece(Type.DAME, Couleur.NOIR)],
+                    Piece(Type.DAME, Couleur.NOIR)]),
                 estTourIA=True,
                 couleurAdversaire=Couleur.BLANC,
                 couleurIA=Couleur.NOIR,
                 version=Version.REINE)
-        self.jeu.echiquier.placer(
+        jeu1 = self.jeu.placer(
             Piece(Type.TOUR, Couleur.BLANC),
             Coordonnees.creer_par_notation('a4')
         )
-        self.jeu.echiquier.placer(
+        jeu2 = jeu1.placer(
             Piece(Type.FOU, Couleur.BLANC),
             Coordonnees.creer_par_notation('a3')
         )
-        self.jeu.echiquier.placer(
+        self.nouveauJeu = jeu2.placer(
             Piece(Type.CAVALIER, Couleur.NOIR),
             Coordonnees.creer_par_notation('b2')
         )
-        self.assertEqual((3, 6), self.jeu.valeurPiecesRestantes())
+        self.assertEqual((3, 6), self.nouveauJeu.valeurPiecesRestantes())
 
 class VerifierNombreDeDeplacementsSansPrise(unittest.TestCase):
 
     def test_deplacement_sans_prise(self):
         self.jeu = Jeu(
                 Echiquier.creer_vierge(),
-                piecesBlanchesRestantes = [
+                piecesBlanchesRestantes = frozenset([
                     Piece(Type.TOUR, Couleur.BLANC),
                     Piece(Type.FOU, Couleur.BLANC),
                     Piece(Type.CAVALIER, Couleur.BLANC),
-                    Piece(Type.DAME, Couleur.BLANC)],
-                piecesNoiresRestantes= [
+                    Piece(Type.DAME, Couleur.BLANC)]),
+                piecesNoiresRestantes= frozenset([
                     Piece(Type.TOUR, Couleur.NOIR),
                     Piece(Type.FOU, Couleur.NOIR),
                     Piece(Type.CAVALIER, Couleur.NOIR),
-                    Piece(Type.DAME, Couleur.NOIR)],
+                    Piece(Type.DAME, Couleur.NOIR)]),
                 estTourIA=True,
                 couleurAdversaire=Couleur.BLANC,
                 couleurIA=Couleur.NOIR,
                 version=Version.REINE)
-        self.jeu.echiquier.placer(
+        jeu1 = self.jeu.placer(
             Piece(Type.TOUR, Couleur.BLANC),
             Coordonnees.creer_par_notation('a4')
         )
-        self.jeu.echiquier.placer(
+        jeu2 = jeu1.placer(
             Piece(Type.FOU, Couleur.BLANC),
             Coordonnees.creer_par_notation('a3')
         )
-        self.jeu.echiquier.placer(
+        jeu3 = jeu2.placer(
             Piece(Type.CAVALIER, Couleur.NOIR),
             Coordonnees.creer_par_notation('b2')
         )
 
-        nouveauJeu = self.jeu.deplacer(Coordonnees.creer_par_notation('a4'),
+        nouveauJeu = jeu3.deplacer(Coordonnees.creer_par_notation('a4'),
                           Coordonnees.creer_par_notation('b4'))
         print()
         nouveauJeu.echiquier.afficher()
