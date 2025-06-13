@@ -259,7 +259,7 @@ class Jeu:
             case Version.REINE_ROI :
                 return (self.initialisationFinie and
                         (self.nb_deplacements_sans_prise == 5 or
-                         self.roiEnEchecEtMat()))
+                         self.roiEnEchecEtMat(self.couleurActuelle())))
 
 
     def piecesRestantesAdversaires(self) -> frozenset[Piece]:
@@ -283,8 +283,8 @@ class Jeu:
                         piecesNoires += 1
         return piecesBlanches, piecesNoires
 
-    def roiEnEchecEtMat(self) -> bool :
-        couleurActuelle = self.couleurActuelle()
+    def roiEnEchecEtMat(self, 
+                        couleurActuelle : Couleur) -> bool :
         for i in range(DIMENSIONS_PLATEAU):
             for j in range(DIMENSIONS_PLATEAU):
                 piece = self.echiquier[(i,j)]
@@ -314,14 +314,34 @@ class Jeu:
                     valeurPiecesAdversaire += piece.type
         return valeurPiecesIA, valeurPiecesAdversaire
 
+    def gagner(self) -> str : 
+        """
+            Cette fonction renvoit le print final du jeu pour savoir qui a gagné.
+            Cette fonction est appelée seulement quand le jeu est fini.
+        """
+
+        valeursPiecesIA, valeursPiecesAdversaires = self.valeurPiecesRestantes()
+        couleurGagnante : Couleur
+        if self.version is Version.REINE_ROI :            
+            if valeursPiecesIA > valeursPiecesAdversaires or self.roiEnEchecEtMat(self.couleurAdversaire) :
+                couleurGagnante = self.couleurIA
+            else : 
+                couleurGagnante = self.couleurAdversaire
+        else : 
+            if valeursPiecesIA > valeursPiecesAdversaires :
+                couleurGagnante = self.couleurIA
+            else : 
+                couleurGagnante = self.couleurAdversaire
+        return f"Les {couleurGagnante.name} ont gagné."
+
 
 type Score = float
 
-def gagner(jeu: Jeu) -> tuple[Score, bool]:
+def evaluer_deplacements(jeu: Jeu) -> tuple[Score, bool]:
     score : Score = 0
     if jeu.estFini() :
         if jeu.version is Version.REINE_ROI :
-            if jeu.roiEnEchecEtMat() :
+            if jeu.roiEnEchecEtMat(jeu.couleurActuelle()) :
                 if jeu.estTourIA :
                     score -= 100
                 else :
@@ -522,7 +542,7 @@ def jouerPartie(jConfig: JeuConfig) -> None:
             temps_debut = time.time()
             meilleur_coup: CoupJouable
             if jeu.initialisationFinie:
-                heuristique = gagner
+                heuristique = evaluer_deplacements
             else:
                 heuristique = evaluer_placements
             profondeur_atteinte = 0
@@ -603,6 +623,8 @@ def jouerPartie(jConfig: JeuConfig) -> None:
                         print(f"La case {coordDepart} est déjà occupée. Veuillez resaissir une case : ")
 
             jeu.echiquier.afficher()
+    #permet d'afficher la couleur gagnante
+    print(jeu.gagner())
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()

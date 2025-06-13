@@ -171,3 +171,68 @@ class VerifierNombreDeDeplacementsSansPrise(unittest.TestCase):
         nouveauJeuDeux.echiquier.afficher()
 
         self.assertEqual(2, nouveauJeuDeux.nb_deplacements_sans_prise)
+
+class VerifierPrintFinJeu(unittest.TestCase):
+    def test_echiquier_non_vide(self):
+        self.jeu = Jeu(
+                Echiquier.creer_vierge(),
+                piecesBlanchesRestantes = frozenset([
+                    Piece(Type.TOUR, Couleur.BLANC),
+                    Piece(Type.FOU, Couleur.BLANC),
+                    Piece(Type.CAVALIER, Couleur.BLANC),
+                    Piece(Type.DAME, Couleur.BLANC)]),
+                piecesNoiresRestantes= frozenset([
+                    Piece(Type.TOUR, Couleur.NOIR),
+                    Piece(Type.FOU, Couleur.NOIR),
+                    Piece(Type.CAVALIER, Couleur.NOIR),
+                    Piece(Type.DAME, Couleur.NOIR)]),
+                estTourIA=True,
+                couleurAdversaire=Couleur.BLANC,
+                couleurIA=Couleur.NOIR,
+                version=Version.REINE)
+        jeu1 = self.jeu.placer(
+            Piece(Type.TOUR, Couleur.BLANC),
+            Coordonnees.creer_par_notation('a4')
+        )
+        jeu2 = jeu1.placer(
+            Piece(Type.FOU, Couleur.BLANC),
+            Coordonnees.creer_par_notation('a3')
+        )
+        self.nouveauJeu = jeu2.placer(
+            Piece(Type.CAVALIER, Couleur.NOIR),
+            Coordonnees.creer_par_notation('b2')
+        )
+        self.assertEqual("Les BLANC ont gagné.", self.nouveauJeu.gagner())
+    
+    def test_version_reine_roi(self):
+        self.jeu = Jeu(
+                Echiquier.creer_vierge(),
+                piecesBlanchesRestantes = frozenset([
+                    Piece(Type.TOUR, Couleur.BLANC),
+                    Piece(Type.FOU, Couleur.BLANC),
+                    Piece(Type.CAVALIER, Couleur.BLANC),
+                    Piece(Type.ROI, Couleur.BLANC)]),
+                piecesNoiresRestantes= frozenset([
+                    Piece(Type.TOUR, Couleur.NOIR),
+                    Piece(Type.FOU, Couleur.NOIR),
+                    Piece(Type.CAVALIER, Couleur.NOIR),
+                    Piece(Type.ROI, Couleur.NOIR)]),
+                estTourIA=True,
+                couleurAdversaire=Couleur.BLANC,
+                couleurIA=Couleur.NOIR,
+                version=Version.REINE_ROI)
+        jeu1 = self.jeu.placer(
+            Piece(Type.TOUR, Couleur.NOIR),
+            Coordonnees.creer_par_notation('c4')
+        )
+        jeu2 = jeu1.placer(
+            Piece(Type.ROI, Couleur.BLANC),
+            Coordonnees.creer_par_notation('d4')
+        )
+        self.nouveauJeu = jeu2.placer(
+            Piece(Type.FOU, Couleur.NOIR),
+            Coordonnees.creer_par_notation('c3')
+        )
+        self.nouveauJeu.echiquier.afficher()
+        self.assertEqual("Les NOIR ont gagné.", self.nouveauJeu.gagner())
+
