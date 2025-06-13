@@ -542,6 +542,7 @@ def jouerPartie(jConfig: JeuConfig) -> None:
             temps_debut = time.time()
             meilleur_coup: CoupJouable
             if jeu.initialisationFinie:
+                print(f"Il y a eu actuellement {jeu.nb_deplacements_sans_prise} déplacements sans prise.")
                 heuristique = evaluer_deplacements
             else:
                 heuristique = evaluer_placements
@@ -624,6 +625,7 @@ def jouerPartie(jConfig: JeuConfig) -> None:
 
             jeu.echiquier.afficher()
     #permet d'afficher la couleur gagnante
+    print("******FIN DU JEU******")
     print(jeu.gagner())
 
 if __name__ == '__main__':
