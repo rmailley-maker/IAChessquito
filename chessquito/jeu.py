@@ -366,6 +366,7 @@ def evaluer_deplacements(jeu: Jeu) -> tuple[Score, bool]:
                 if (i, j) in CASES_MILIEU :
                     score += 1 * signe
 
+                # TODO: utiliser la menace adverse/allié au lieu de ça
                 score -= jeu.echiquier.calcule_niveau_menace((i,j)) * signe
 
                 #On peut ajouter un bonus pour la mobilité de la pièce
@@ -392,6 +393,7 @@ def evaluer_placements(jeu:Jeu) -> tuple[Score, bool]:
                 if (i,j) in CASES_MILIEU:
                     score += 1 * signe
                 score += calculer_score_placement(piece) * signe
+                # TODO: utiliser la menace adverse/allié au lieu de ça
                 score -= jeu.echiquier.calcule_niveau_menace((i,j)) * signe
     return score, jeu.initialisationFinie
 

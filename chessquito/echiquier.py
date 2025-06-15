@@ -113,7 +113,8 @@ class Echiquier:
     def deplacer(
             self,
             position_initiale: Position,
-            position_finale :Position) -> tuple['Echiquier', bool]:
+            position_finale :Position,
+            tenir_compte_menace: bool = True) -> tuple['Echiquier', bool]:
         """Déplace une pièce sur l'échiquier d'une position à l'autre.
 
         Elle retourne vrai si le déplacement a été effectué sans prise,
@@ -126,13 +127,19 @@ class Echiquier:
 
         Si le déplacement final ne constitue pas un coup jouable par la pièce
         se trouvant sur la position initiale, cette méthode lance une exception
-        `CoupIllegal`.
+        `CoupIllegal`. On notera que le booléen tenir_compte_menace altère
+        la liste des coups considérés légaux. Par défaut à True, la fonction
+        deplacer considère comme illégaux les déplacements sur des cases
+        menaçant le roi. Si le booléen est mis à faux, la fonction authorise
+        les déplacements qui mettent en échec le roi.
         """
         deplacement_sans_prise = False
         piece: Case = self[position_initiale]
         if piece is None:
             raise CoupAPartirDeCaseVide(str(position_initiale))
-        coups_possibles = self.generer_coups_possibles(position_initiale)
+        coups_possibles = self.generer_coups_possibles(
+                position_initiale,
+                tenir_compte_menace)
         position_initiale = position_vers_coordonnees(position_initiale)
         position_finale = position_vers_coordonnees(position_finale)
         if position_finale not in coups_possibles:
@@ -171,8 +178,6 @@ class Echiquier:
         #         entre exceptions et fonctions de filtrage fonctionnelles.
         return all(map(self.indice_est_dans_echiquier, iter(position)))
 
-    # TODO: supprimer la vérification dans echiquier en vérifiant
-    #       plus en amont dans le code ?
     def positions_sont_alliees(
             self,
             position1: Position,
@@ -190,8 +195,6 @@ class Echiquier:
             return False
         return piece1.couleur is piece2.couleur
 
-    # TODO: supprimer la vérification dans echiquier en vérifiant
-    #       plus en amont dans le code ?
     def positions_sont_ennemies(
             self, position1: Position,
             position2: Position) -> bool:
@@ -210,10 +213,15 @@ class Echiquier:
 
     def generer_coups_possibles(
             self,
-            position: Position) -> Iterator[Coordonnees]:
+            position: Position,
+            tenir_compte_menace: bool = True,
+            ) -> Iterator[Coordonnees]:
         """
-        Retourne un générateur contenant tous les coups possibles pour une
+        Retourne un itérateur contenant tous les coups possibles pour une
         pièce se trouvant à la position indiquée.
+        Par défaut, tenir_compte_menace est True et la fonction génère
+        seulement des coups qui ne metteront pas le roi en échec. Si ce
+        booléen est mis à False, la fonction ne réalise pas cette vérification.
 
         Si aucune pièce ne se trouve sur la position initiale, cette méthode
         lance une exception `CoupAPartirDeCaseVide`.
@@ -290,8 +298,27 @@ class Echiquier:
                             for delta in (+1, -1))
                         ))
 
-        def generer_coups_roi() -> Iterator[Position]:
-            return itertools.filterfalse(
+        def generer_coups_roi(tenir_compte_menace: bool = True) \
+                -> Iterator[Position]:
+            """Fonction utilitaire de genération des coups du roi.
+
+            Par défaut, la fonction génère les coups du roi en prenant en
+            compte de ne pas générer des coups qui mettent le roi en échec.
+            Si le booléen tenir_compte_menace est mis à False, elle ignore
+            cette restriction.
+
+            Vous trouvez que le code pue la pisse ? C'est normal, c'est le cas:
+            il n'y a pas de manière simple et efficace de filtrer les coups
+            qui placent le roi dans une position menacée.
+
+            Pour générer les positions sans mise en échec, il faut générer tous
+            les coups théoriques sans restriction sur ce cas précis et ensuite
+            générer un nouvel échiquier plaçant le roi en chacun de ces coups.
+            Tous les coups asssociés à des échiquiers où le roi est menacé sur
+            sa nouvelle position doivent par la suite être supprimé des coups
+            générés.
+            """
+            coups_theoriques = itertools.filterfalse(
                     functools.partial(self.positions_sont_alliees, position),
                     filter(
                         self.position_est_dans_echiquier,
@@ -299,6 +326,22 @@ class Echiquier:
                         for x in (-1, 0, +1)
                         for y in (-1, 0, +1)
                         if (x, y) != (0, 0))))
+            if not tenir_compte_menace:
+                yield from coups_theoriques
+                return
+            if piece.couleur is Couleur.NOIR:
+                couleur_adverse = Couleur.BLANC
+            else:
+                couleur_adverse = Couleur.NOIR
+            for coup in coups_theoriques:
+                echiquierApresCoup, _ = self.deplacer(
+                        position,
+                        coup,
+                        tenir_compte_menace=False)
+                if not echiquierApresCoup.calcule_niveau_menace(
+                        coup, couleur_adverse):
+                    yield coup
+
 
         return map(lambda item: Coordonnees(Colonne(item[1]),
                                             Traverse(item[0])),
@@ -310,7 +353,7 @@ class Echiquier:
                        Type.DAME: itertools.chain(
                            generer_coups_fou(),
                            generer_coups_tour()),
-                       Type.ROI: generer_coups_roi()
+                       Type.ROI: generer_coups_roi(tenir_compte_menace)
                    }[piece.type])
 
     def calcule_niveau_menace(
