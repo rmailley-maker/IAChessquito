@@ -313,15 +313,25 @@ class Echiquier:
                        Type.ROI: generer_coups_roi()
                    }[piece.type])
 
-    def calcule_niveau_menace(self,
-                   position : Position) -> int:
+    def calcule_niveau_menace(
+            self,
+            position : Position,
+            couleur_menacante: Couleur) -> int:
+        """Retourne le nombre de pièces d'une couleur menacant une position."""
         niveau_menace = 0
         for i in range(DIMENSIONS_PLATEAU):
             for j in range(DIMENSIONS_PLATEAU):
                 piece = self[(i,j)]
-                if piece is None or self.positions_sont_alliees((i,j), position):
+                if piece is None or piece.couleur is not couleur_menacante:
                     continue
-                for positionPossible in self.generer_coups_possibles((i,j)) :
+                for positionPossible in self.generer_coups_possibles(
+                        (i,j),
+                        tenir_compte_menace=False) :
+                    # Un pion menace en diagonale, pas verticalement.
+                    if (piece.type is Type.PION and
+                        position[0] in (i+1, i-1) and
+                        position[1] == j):
+                        continue
                     if positionPossible == position :
                         niveau_menace += 1
         return niveau_menace
