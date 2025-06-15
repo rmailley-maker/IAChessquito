@@ -89,17 +89,25 @@ class GenererCoupsPossiblesNonViergeTestCase(unittest.TestCase):
 
     def test_roi(self):
         self.assertEqual(
-                { C(x) for x in ('b1', 'b2', 'c2', 'd1', 'd2') },
+                { C(x) for x in ('b1', 'b2', 'c2', 'd1') },
                 set(self.nouveauEchiquier.generer_coups_possibles(C('c1'))))
+        echiquierAvecMenace = self.nouveauEchiquier.placer(
+                Piece(Type.TOUR, Couleur.NOIR), C('a1'))
+        echiquierAvecMenace = echiquierAvecMenace.placer(
+                Piece(Type.TOUR, Couleur.NOIR), C('c3'))
+        self.assertEqual(
+                { C(x) for x in ('b2', 'd2') },
+                set(echiquierAvecMenace.generer_coups_possibles(C('c1'))))
 
+# TODO: mettre à jour
 class CalculNiveauMenaceTestCase(unittest.TestCase):
 
     def setUp(self):
         self.echiquier = Echiquier.creer_vierge()
-    
+
     def test_quand_aucune_menace(self):
         self.assertEqual(0, self.echiquier.calcule_niveau_menace((1,1)))
-    
+
     def test_quand_une_menace(self):
         echiquier1 = self.echiquier.placer(Piece(Type.TOUR, Couleur.NOIR), (1,1))
         self.nouveauEchiquier = echiquier1.placer(Piece(Type.PION, Couleur.BLANC), (1,2))

@@ -24,7 +24,6 @@ class EvaluerPlacementTestCase(unittest.TestCase):
                 couleurAdversaire=Couleur.BLANC,
                 couleurIA=Couleur.NOIR,
                 version=Version.REINE)
-        #self.jeu.echiquier = Echiquier.creer_vierge()
         self.assertEqual( (0, False), evaluer_placements(self.jeu))
 
     def test_echiquier_un_allie(self):
@@ -44,9 +43,6 @@ class EvaluerPlacementTestCase(unittest.TestCase):
                 couleurAdversaire=Couleur.BLANC,
                 couleurIA=Couleur.NOIR,
                 version=Version.REINE)
-        #self.jeu = self.jeu.placer(
-        #        Piece(Type.FOU, Couleur.NOIR),
-        #        Coordonnees.creer_par_notation('a1'))
         self.nouveauJeu = self.jeu.placer(
                 Piece(Type.FOU, Couleur.NOIR),
                 Coordonnees.creer_par_notation('a1'))
@@ -96,7 +92,7 @@ class CalculValeursPiecesRestantes(unittest.TestCase):
                 couleurIA=Couleur.NOIR,
                 version=Version.REINE)
         self.assertEqual((0, 0), self.jeu.valeurPiecesRestantes())
-    
+
     def test_echiquier_non_vide(self):
         self.jeu = Jeu(
                 Echiquier.creer_vierge(),
@@ -162,13 +158,10 @@ class VerifierNombreDeDeplacementsSansPrise(unittest.TestCase):
 
         nouveauJeu = jeu3.deplacer(Coordonnees.creer_par_notation('a4'),
                           Coordonnees.creer_par_notation('b4'))
-        print()
-        nouveauJeu.echiquier.afficher()
         self.assertEqual(nouveauJeu.nb_deplacements_sans_prise, 1)
 
         nouveauJeuDeux = nouveauJeu.deplacer(Coordonnees.creer_par_notation('b2'),
                                      Coordonnees.creer_par_notation('d3'))
-        nouveauJeuDeux.echiquier.afficher()
 
         self.assertEqual(2, nouveauJeuDeux.nb_deplacements_sans_prise)
 
@@ -203,7 +196,7 @@ class VerifierPrintFinJeu(unittest.TestCase):
             Coordonnees.creer_par_notation('b2')
         )
         self.assertEqual("Les BLANC ont gagné.", self.nouveauJeu.gagner())
-    
+
     def test_version_reine_roi(self):
         self.jeu = Jeu(
                 Echiquier.creer_vierge(),
@@ -233,6 +226,5 @@ class VerifierPrintFinJeu(unittest.TestCase):
             Piece(Type.FOU, Couleur.NOIR),
             Coordonnees.creer_par_notation('c3')
         )
-        self.nouveauJeu.echiquier.afficher()
         self.assertEqual("Les NOIR ont gagné.", self.nouveauJeu.gagner())
 
