@@ -367,7 +367,17 @@ def evaluer_deplacements(jeu: Jeu) -> tuple[Score, bool]:
                     score += 1 * signe
 
                 # TODO: utiliser la menace adverse/allié au lieu de ça
-                score -= jeu.echiquier.calcule_niveau_menace((i,j)) * signe
+                #       le correctif est temporaire et peut-être faux
+                if jeu.couleurIA is Couleur.NOIR:
+                    couleurAdversaire = Couleur.BLANC
+                else:
+                    couleurAdversaire = Couleur.NOIR
+                score += jeu.echiquier.calcule_niveau_menace(
+                        (i,j),
+                        jeu.couleurIA) * signe
+                score -= jeu.echiquier.calcule_niveau_menace(
+                        (i,j),
+                        couleurAdversaire) * signe
 
                 #On peut ajouter un bonus pour la mobilité de la pièce
                 coups_possibles = jeu.echiquier.generer_coups_possibles((i,j))
@@ -394,7 +404,17 @@ def evaluer_placements(jeu:Jeu) -> tuple[Score, bool]:
                     score += 1 * signe
                 score += calculer_score_placement(piece) * signe
                 # TODO: utiliser la menace adverse/allié au lieu de ça
-                score -= jeu.echiquier.calcule_niveau_menace((i,j)) * signe
+                #       le correctif est temporaire et peut-être faux
+                if jeu.couleurIA is Couleur.NOIR:
+                    couleurAdversaire = Couleur.BLANC
+                else:
+                    couleurAdversaire = Couleur.NOIR
+                score -= jeu.echiquier.calcule_niveau_menace(
+                        (i,j),
+                        jeu.couleurIA) * signe
+                score += jeu.echiquier.calcule_niveau_menace(
+                        (i,j),
+                        couleurAdversaire) * signe
     return score, jeu.initialisationFinie
 
 
