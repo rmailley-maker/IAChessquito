@@ -349,19 +349,19 @@ class Jeu:
         for i in range(DIMENSIONS_PLATEAU):
             for j in range(DIMENSIONS_PLATEAU):
                 piece = self.echiquier[(i,j)]
-                if piece is not None: 
+                if piece is not None:
                     if piece.couleur is Couleur.BLANC :
                         piecesBlanches += 1
                     else :
                         piecesNoires += 1
         return piecesBlanches, piecesNoires
 
-    def roiEnEchecEtMat(self, 
+    def roiEnEchecEtMat(self,
                         couleurRoi : Couleur) -> bool :
         if couleurRoi is Couleur.BLANC :
             return self.echiquier.roi_en_echec(Couleur.BLANC) and self.roiBlancEnEchec
-        else : 
-            return self.echiquier.roi_en_echec(Couleur.NOIR) and self.roiNoirEnEchec 
+        else :
+            return self.echiquier.roi_en_echec(Couleur.NOIR) and self.roiNoirEnEchec
 
     def couleurActuelle(self) -> Couleur :
         if self.estTourIA :
@@ -383,7 +383,7 @@ class Jeu:
                     valeurPiecesNoires += piece.type
         return valeurPiecesBlanches, valeurPiecesNoires
 
-    def gagner(self) -> str : 
+    def gagner(self) -> str :
         """
             Cette fonction renvoit le print final du jeu pour savoir qui a gagné.
             Cette fonction est appelée seulement quand le jeu est fini.
@@ -394,9 +394,9 @@ class Jeu:
         couleurPerdante : Couleur
         if self.nb_deplacements_sans_prise == 5 :
             messageFin += "5 déplacements sans prise ont eu lieu. \n"
-        
-        if self.version is Version.REINE_ROI and self.nb_deplacements_sans_prise < 5:   
-            try :  
+
+        if self.version is Version.REINE_ROI and self.nb_deplacements_sans_prise < 5:
+            try :
                 if self.roiEnEchecEtMat(self.couleurAdversaire) :
                     couleurGagnante = self.couleurIA
                     couleurPerdante = self.couleurAdversaire
@@ -404,7 +404,7 @@ class Jeu:
                 pass
 
             try :
-                if self.roiEnEchecEtMat(self.couleurIA) : 
+                if self.roiEnEchecEtMat(self.couleurIA) :
                     couleurGagnante = self.couleurAdversaire
                     couleurPerdante = self.couleurIA
             except(RuntimeError):
@@ -414,9 +414,9 @@ class Jeu:
         else :
             if valeursPiecesBlanches > valeursPiecesNoires :
                 couleurGagnante = Couleur.BLANC
-            else : 
+            else :
                 couleurGagnante = Couleur.NOIR
-            
+
             messageFin += f"BLANC : {valeursPiecesBlanches} pts, NOIR : {valeursPiecesNoires} pts. \n"
         return messageFin + f"Les {couleurGagnante.name} ont gagné."
 
@@ -572,6 +572,11 @@ class PremierJoueur(enum.IntEnum):
     IA = 0
     VOUS = 1
 
+#ici c'est un IntEnum au lieu d'un booléen afin d'éviter de modifier le code de io et de lire_choix_utilisateur
+class PlacementIAOverride(enum.IntEnum):
+    NON = 0
+    OUI = 1
+
 @dataclasses.dataclass
 class JeuConfig:
     version: Version | None
@@ -605,6 +610,11 @@ def jouerPartie(jConfig: JeuConfig) -> None:
                 lire_choix_utilisateur(
                     "Quelle couleur de pièces choisissez-vous ?",
                     Couleur))
+
+    placementIAControlee = PlacementIAOverride(lire_choix_utilisateur(
+        "Souhaitez-vous prendre le contrôle du placement de l'ia ?",
+        PlacementIAOverride
+    )) is PlacementIAOverride.OUI
 
     #Peu importe les versions, il y a toujours ces 3 mêmes pièces
     piecesBlanchesRestantes = [
@@ -648,47 +658,52 @@ def jouerPartie(jConfig: JeuConfig) -> None:
     while not jeu.estFini():
         if jeu.estTourIA: #Partie non fonctionnelle
             print("*******IA*******")
-            temps_debut = time.time()
-            meilleur_coup: CoupJouable
-            if jeu.initialisationFinie:
-                print(f"Il y a eu actuellement {jeu.nb_deplacements_sans_prise} déplacements sans prise.")
-                heuristique = evaluer_deplacements
+            if placementIAControlee and not jeu.initialisationFinie:
+                jeu = gererInputPlacement(jeu.couleurIA, jeu)
+                jeu.echiquier.afficher()
+
             else:
-                heuristique = evaluer_placements
-            profondeur_atteinte = 0
-            for profondeur in range(1, PROFONDEUR_ALPHA_BETA_MAX + 1):
-                if jConfig.log_info:
-                    print(f"Nouvelle recherche de profondeur: {profondeur:2d},"
+                temps_debut = time.time()
+                meilleur_coup: CoupJouable
+                if jeu.initialisationFinie:
+                    print(f"Il y a eu actuellement {jeu.nb_deplacements_sans_prise} déplacements sans prise.")
+                    heuristique = evaluer_deplacements
+                else:
+                    heuristique = evaluer_placements
+                profondeur_atteinte = 0
+                for profondeur in range(1, PROFONDEUR_ALPHA_BETA_MAX + 1):
+                    if jConfig.log_info:
+                        print(f"Nouvelle recherche de profondeur: {profondeur:2d},"
                           f" lancée après: {time.time() - temps_debut:2.3f}s")
-                with multiprocessing.pool.ThreadPool() as pool:
-                    if (time.time() - temps_debut) > jConfig.temps_limite_max:
-                        break
-                    try:
-                        score, coup = pool.apply_async(
-                                valMax,
-                                (jeu,
-                                 -math.inf,
-                                 math.inf,
-                                 profondeur,
-                                 heuristique)).get(
-                                         timeout=jConfig.temps_limite_niveau)
-                        # TODO: en cas de mat, on n'a pas de coups à jouer
-                        #       mais ce n'est pas une partie terminée
-                        #       prématurément donc il reste à implanter cette
-                        #       condition (j'ai testé et sur un mat le jeu se
-                        #       termine bien sur cette RuntimeError, ce qui est
-                        #       "correct")
-                        if coup is None:
-                            # TODO: meilleur message ?
-                            raise RuntimeError("Partie terminée prématurément")
-                        meilleur_coup = coup
-                        profondeur_atteinte = profondeur
-                    except multiprocessing.TimeoutError:
-                        break
-            print(f"Profondeur max du coup calculé: {profondeur_atteinte:2d}")
-            jeu = jeu.executerCoupJouable(meilleur_coup)
-            jeu.echiquier.afficher()
-            print(meilleur_coup[0], " -> ", meilleur_coup[1])
+                    with multiprocessing.pool.ThreadPool() as pool:
+                        if (time.time() - temps_debut) > jConfig.temps_limite_max:
+                            break
+                        try:
+                            score, coup = pool.apply_async(
+                                    valMax,
+                                    (jeu,
+                                    -math.inf,
+                                    math.inf,
+                                    profondeur,
+                                    heuristique)).get(
+                                            timeout=jConfig.temps_limite_niveau)
+                            # TODO: en cas de mat, on n'a pas de coups à jouer
+                            #       mais ce n'est pas une partie terminée
+                            #       prématurément donc il reste à implanter cette
+                            #       condition (j'ai testé et sur un mat le jeu se
+                            #       termine bien sur cette RuntimeError, ce qui est
+                            #       "correct")
+                            if coup is None:
+                                # TODO: meilleur message ?
+                                raise RuntimeError("Partie terminée prématurément")
+                            meilleur_coup = coup
+                            profondeur_atteinte = profondeur
+                        except multiprocessing.TimeoutError:
+                            break
+                print(f"Profondeur max du coup calculé: {profondeur_atteinte:2d}")
+                jeu = jeu.executerCoupJouable(meilleur_coup)
+                jeu.echiquier.afficher()
+                print(meilleur_coup[0], " -> ", meilleur_coup[1])
         else:
             print("*******VOUS*******")
             if jeu.initialisationFinie:
@@ -716,32 +731,36 @@ def jouerPartie(jConfig: JeuConfig) -> None:
                         print(f"La position finale {coordFinal} de la pièce {jeu.echiquier[coordDepart]} n'est pas un coup possible.")
 
             else:
-                print("Voici les pièces restantes à placer : ")
-                print(set(jeu.piecesRestantesAdversaires()))
-                typeAPlacer = lire_choix_utilisateur(
-                        "Choisisser la pièce : ",
-                        tableauPiecesEnIntEnum(
-                            "PiecesBlanchesRestantes",
-                            jeu.piecesRestantesAdversaires()))
-                while True :
-                    coordDepart = lire_choix_utilisateur(
-                            "Saisie des coordonnées de la pièce à placer",
-                            Coordonnees)
-
-                    pieceAPlacer = Piece(Type(typeAPlacer), jeu.couleurAdversaire)
-
-                    try :
-                        jeu = jeu.placer(pieceAPlacer, coordDepart)
-                        break
-                    except CaseDejaOccupee :
-                        print()
-                        print("******ERREUR*********")
-                        print(f"La case {coordDepart} est déjà occupée. Veuillez resaissir une case : ")
-
+                jeu = gererInputPlacement(jeu.couleurAdversaire, jeu)
             jeu.echiquier.afficher()
     #permet d'afficher la couleur gagnante
     print("******FIN DU JEU******")
     print(jeu.gagner())
+
+##Cette fonction a été crée dans le but de pouvoir réutiliser la réception d'input aussi bien côté joueur que côté ia durant le placement à la main.
+def gererInputPlacement(couleur : Couleur, jeu:Jeu) -> Jeu:
+    print("Voici les pièces restantes à placer : ")
+    piecesRestantes = jeu.piecesBlanchesRestantes if couleur is Couleur.BLANC else jeu.piecesNoiresRestantes
+    print(set(piecesRestantes))
+    typeAPlacer = lire_choix_utilisateur(
+            "Choisisser la pièce : ",
+            tableauPiecesEnIntEnum(
+                "PiecesBlanchesRestantes",
+                piecesRestantes))
+    while True :
+        coordDepart = lire_choix_utilisateur(
+                "Saisie des coordonnées de la pièce à placer",
+                Coordonnees)
+
+        pieceAPlacer = Piece(Type(typeAPlacer), couleur)
+
+        try :
+            return jeu.placer(pieceAPlacer, coordDepart)
+        except CaseDejaOccupee :
+            print()
+            print("******ERREUR*********")
+            print(f"La case {coordDepart} est déjà occupée. Veuillez resaissir une case : ")
+
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
