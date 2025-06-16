@@ -390,8 +390,8 @@ class Jeu:
         """
         messageFin : str = ""
         valeursPiecesBlanches, valeursPiecesNoires = self.valeurPiecesRestantes()
-        couleurGagnante : Couleur
-        couleurPerdante : Couleur
+        couleurGagnante : Couleur = None
+        couleurPerdante : Couleur = None
         if self.nb_deplacements_sans_prise == 5 :
             messageFin += "5 déplacements sans prise ont eu lieu. \n"
 
@@ -410,7 +410,18 @@ class Jeu:
             except(RuntimeError):
                 pass
 
-            messageFin += f"Le roi {couleurPerdante.name} est en échec et mat. \n"
+            if couleurPerdante is not None:
+                messageFin += f"Le roi {couleurPerdante.name} est en échec et mat. \n"
+            else : 
+                coups = self.coupsJouablesPossibles()
+            
+                if len(coups) == 0:
+                    couleurActuelle : Couleur = self.couleurActuelle()
+                    messageFin += f"Les {couleurActuelle.name} sont en PAT.\n"
+                    if couleurActuelle is Couleur.BLANC :
+                        couleurGagnante = Couleur.NOIR
+                    else :
+                        couleurGagnante = Couleur.BLANC
         else :
             if valeursPiecesBlanches > valeursPiecesNoires :
                 couleurGagnante = Couleur.BLANC
@@ -693,6 +704,8 @@ def jouerPartie(jConfig: JeuConfig) -> None:
                             #       condition (j'ai testé et sur un mat le jeu se
                             #       termine bien sur cette RuntimeError, ce qui est
                             #       "correct")
+                            if coup is None and jeu.version is Version.REINE_ROI :
+                                break
                             if coup is None:
                                 # TODO: meilleur message ?
                                 raise RuntimeError("Partie terminée prématurément")
@@ -705,8 +718,12 @@ def jouerPartie(jConfig: JeuConfig) -> None:
                 jeu.echiquier.afficher()
                 print(meilleur_coup[0], " -> ", meilleur_coup[1])
         else:
-            print("*******VOUS*******")
             if jeu.initialisationFinie:
+                coups = jeu.coupsJouablesPossibles()
+
+                if len(coups) == 0:
+                    break
+                print("*******VOUS*******")   
                 while True :
                     print(f"Il y a eu actuellement {jeu.nb_deplacements_sans_prise} déplacements sans prise.")
                     coordDepart = lire_choix_utilisateur(
@@ -731,6 +748,7 @@ def jouerPartie(jConfig: JeuConfig) -> None:
                         print(f"La position finale {coordFinal} de la pièce {jeu.echiquier[coordDepart]} n'est pas un coup possible.")
 
             else:
+                print("*******VOUS*******")
                 jeu = gererInputPlacement(jeu.couleurAdversaire, jeu)
             jeu.echiquier.afficher()
     #permet d'afficher la couleur gagnante
