@@ -99,6 +99,19 @@ class GenererCoupsPossiblesNonViergeTestCase(unittest.TestCase):
                 { C(x) for x in ('b2', 'd2') },
                 set(echiquierAvecMenace.generer_coups_possibles(C('c1'))))
 
+class RoiEnEchecTestCase(unittest.TestCase):
+
+    def test_roi_echec_mutuel(self):
+        echiquier = Echiquier.creer_vierge()
+        echiquier = echiquier.placer(
+           Piece(Type.ROI, Couleur.NOIR), C('b2'))
+        echiquier = echiquier.placer(
+                Piece(Type.ROI, Couleur.BLANC), C('b3'))
+        self.assertEqual(True, echiquier.roi_en_echec(Couleur.BLANC))
+        self.assertEqual(True, echiquier.roi_en_echec(Couleur.NOIR))
+
+    # TODO: compléter avec d'autres tests unitaires
+
 # TODO: mettre à jour
 class CalculNiveauMenaceTestCase(unittest.TestCase):
 
