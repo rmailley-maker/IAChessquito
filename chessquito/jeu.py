@@ -370,38 +370,55 @@ class Jeu:
             return self.couleurAdversaire
 
     def valeurPiecesRestantes(self) -> tuple[int, int] :
-        valeurPiecesIA = 0
-        valeurPiecesAdversaire= 0
+        valeurPiecesBlanches = 0
+        valeurPiecesNoires = 0
         for i in range(DIMENSIONS_PLATEAU):
             for j in range(DIMENSIONS_PLATEAU):
                 piece = self.echiquier[(i, j)]
                 if piece is None :
                     continue
-                if piece.couleur is self.couleurIA :
-                    valeurPiecesIA += piece.type
+                if piece.couleur is Couleur.BLANC :
+                    valeurPiecesBlanches += piece.type
                 else :
-                    valeurPiecesAdversaire += piece.type
-        return valeurPiecesIA, valeurPiecesAdversaire
+                    valeurPiecesNoires += piece.type
+        return valeurPiecesBlanches, valeurPiecesNoires
 
     def gagner(self) -> str : 
         """
             Cette fonction renvoit le print final du jeu pour savoir qui a gagné.
             Cette fonction est appelée seulement quand le jeu est fini.
         """
-
-        valeursPiecesIA, valeursPiecesAdversaires = self.valeurPiecesRestantes()
+        messageFin : str = ""
+        valeursPiecesBlanches, valeursPiecesNoires = self.valeurPiecesRestantes()
         couleurGagnante : Couleur
-        if self.version is Version.REINE_ROI :            
-            if valeursPiecesIA > valeursPiecesAdversaires or self.roiEnEchecEtMat(self.couleurAdversaire) :
-                couleurGagnante = self.couleurIA
+        couleurPerdante : Couleur
+        if self.nb_deplacements_sans_prise == 5 :
+            messageFin += "5 déplacements sans prise ont eu lieu. \n"
+        
+        if self.version is Version.REINE_ROI and self.nb_deplacements_sans_prise < 5:   
+            try :  
+                if self.roiEnEchecEtMat(self.couleurAdversaire) :
+                    couleurGagnante = self.couleurIA
+                    couleurPerdante = self.couleurAdversaire
+            except(RuntimeError):
+                pass
+
+            try :
+                if self.roiEnEchecEtMat(self.couleurIA) : 
+                    couleurGagnante = self.couleurAdversaire
+                    couleurPerdante = self.couleurIA
+            except(RuntimeError):
+                pass
+
+            messageFin += f"Le roi {couleurPerdante.name} est en échec et mat. \n"
+        else :
+            if valeursPiecesBlanches > valeursPiecesNoires :
+                couleurGagnante = Couleur.BLANC
             else : 
-                couleurGagnante = self.couleurAdversaire
-        else : 
-            if valeursPiecesIA > valeursPiecesAdversaires :
-                couleurGagnante = self.couleurIA
-            else : 
-                couleurGagnante = self.couleurAdversaire
-        return f"Les {couleurGagnante.name} ont gagné."
+                couleurGagnante = Couleur.NOIR
+            
+            messageFin += f"BLANC : {valeursPiecesBlanches} pts, NOIR : {valeursPiecesNoires} pts. \n"
+        return messageFin + f"Les {couleurGagnante.name} ont gagné."
 
 
 type Score = float

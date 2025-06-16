@@ -122,7 +122,7 @@ class CalculValeursPiecesRestantes(unittest.TestCase):
             Piece(Type.CAVALIER, Couleur.NOIR),
             Coordonnees.creer_par_notation('b2')
         )
-        self.assertEqual((3, 6), self.nouveauJeu.valeurPiecesRestantes())
+        self.assertEqual((6, 3), self.nouveauJeu.valeurPiecesRestantes())
 
 class VerifierNombreDeDeplacementsSansPrise(unittest.TestCase):
 
@@ -195,7 +195,39 @@ class VerifierPrintFinJeu(unittest.TestCase):
             Piece(Type.CAVALIER, Couleur.NOIR),
             Coordonnees.creer_par_notation('b2')
         )
-        self.assertEqual("Les BLANC ont gagné.", self.nouveauJeu.gagner())
+        self.assertEqual("BLANC : 6 pts, NOIR : 3 pts. \nLes BLANC ont gagné.", self.nouveauJeu.gagner())
+    
+    def test_echiquier_non_vide_avec_5_deplacements_sans_prise(self):
+        self.jeu = Jeu(
+                Echiquier.creer_vierge(),
+                piecesBlanchesRestantes = frozenset([
+                    Piece(Type.TOUR, Couleur.BLANC),
+                    Piece(Type.FOU, Couleur.BLANC),
+                    Piece(Type.CAVALIER, Couleur.BLANC),
+                    Piece(Type.DAME, Couleur.BLANC)]),
+                piecesNoiresRestantes= frozenset([
+                    Piece(Type.TOUR, Couleur.NOIR),
+                    Piece(Type.FOU, Couleur.NOIR),
+                    Piece(Type.CAVALIER, Couleur.NOIR),
+                    Piece(Type.DAME, Couleur.NOIR)]),
+                estTourIA=True,
+                couleurAdversaire=Couleur.BLANC,
+                couleurIA=Couleur.NOIR,
+                version=Version.REINE,
+                nb_deplacements_sans_prise=5)
+        jeu1 = self.jeu.placer(
+            Piece(Type.TOUR, Couleur.BLANC),
+            Coordonnees.creer_par_notation('a4')
+        )
+        jeu2 = jeu1.placer(
+            Piece(Type.FOU, Couleur.BLANC),
+            Coordonnees.creer_par_notation('a3')
+        )
+        self.nouveauJeu = jeu2.placer(
+            Piece(Type.CAVALIER, Couleur.NOIR),
+            Coordonnees.creer_par_notation('b2')
+        )
+        self.assertEqual("5 déplacements sans prise ont eu lieu. \nBLANC : 6 pts, NOIR : 3 pts. \nLes BLANC ont gagné.", self.nouveauJeu.gagner())
 
     def test_version_reine_roi(self):
         self.jeu = Jeu(
@@ -237,5 +269,5 @@ class VerifierPrintFinJeu(unittest.TestCase):
                                         Coordonnees.creer_par_notation('c3'))
         
         self.nouveauJeu.echiquier.afficher()
-        self.assertEqual("Les NOIR ont gagné.", self.nouveauJeu.gagner())
+        self.assertEqual("Le roi BLANC est en échec et mat. \nLes NOIR ont gagné.", self.nouveauJeu.gagner())
 
