@@ -705,7 +705,8 @@ def jouerPartie(jConfig: JeuConfig) -> None:
                             #       termine bien sur cette RuntimeError, ce qui est
                             #       "correct")
                             if coup is None and jeu.version is Version.REINE_ROI :
-                                break
+                                print(jeu.gagner())
+                                sys.exit(1)
                             if coup is None:
                                 # TODO: meilleur message ?
                                 raise RuntimeError("Partie terminée prématurément")
