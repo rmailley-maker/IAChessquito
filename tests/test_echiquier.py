@@ -112,24 +112,24 @@ class RoiEnEchecTestCase(unittest.TestCase):
 
     # TODO: compléter avec d'autres tests unitaires
 
-# TODO: mettre à jour
 class CalculNiveauMenaceTestCase(unittest.TestCase):
 
     def setUp(self):
         self.echiquier = Echiquier.creer_vierge()
 
     def test_quand_aucune_menace(self):
-        self.assertEqual(0, self.echiquier.calcule_niveau_menace((1,1)))
+        #Ici, couleur choisie arbitrairement
+        self.assertEqual(0, self.echiquier.calcule_niveau_menace((1,1), Couleur.NOIR))
 
     def test_quand_une_menace(self):
         echiquier1 = self.echiquier.placer(Piece(Type.TOUR, Couleur.NOIR), (1,1))
         self.nouveauEchiquier = echiquier1.placer(Piece(Type.PION, Couleur.BLANC), (1,2))
-        #self.echiquier.afficher()
-        self.assertEqual(1, self.nouveauEchiquier.calcule_niveau_menace((1,2)))
+        #self.nouveauEchiquier.afficher()
+        self.assertEqual(1, self.nouveauEchiquier.calcule_niveau_menace((1,2), Couleur.NOIR))
 
     def test_quand_plusieurs_menace(self):
         echiquier1 = self.echiquier.placer(Piece(Type.TOUR, Couleur.NOIR), (1,1))
         echiquier2 = echiquier1.placer(Piece(Type.PION, Couleur.BLANC), (1,2))
         self.nouveauEchiquier = echiquier2.placer(Piece(Type.DAME, Couleur.NOIR), (1,3))
-        #self.echiquier.afficher()
-        self.assertEqual(2, self.nouveauEchiquier.calcule_niveau_menace((1,2)))
+        #self.nouveauEchiquier.afficher()
+        self.assertEqual(2, self.nouveauEchiquier.calcule_niveau_menace((1,2), Couleur.NOIR))
