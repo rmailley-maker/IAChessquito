@@ -379,9 +379,26 @@ class Echiquier:
                         niveau_menace += 1
         return niveau_menace
 
-    def roi_echec_et_mat(self,
-                         position : Position ):
-        for positionPossible in self.generer_coups_possibles(position):
-            if not self.calcule_niveau_menace(positionPossible):
-                return False
-        return self.calcule_niveau_menace(position)
+    def roi_en_echec(self, couleur: Couleur) -> bool:
+        """Retourne si oui on non le roi d'une couleur donnée est en échec."""
+        coordonnees_menacees: set[Coordonnees] = set()
+        coordonnees_roi: Coordonnees | None = None
+        if couleur is Couleur.NOIR:
+            couleur_adverse = Couleur.BLANC
+        else:
+            couleur_adverse = Couleur.NOIR
+        for i in range(DIMENSIONS_PLATEAU):
+            for j in range(DIMENSIONS_PLATEAU):
+                piece = self[(i,j)]
+                if piece is None:
+                    continue
+                if piece.couleur is couleur:
+                    if piece.type is Type.ROI:
+                        coordonnees_roi = position_vers_coordonnees((i, j))
+                    continue
+                for coup in self.generer_coups_possibles((i, j)):
+                    if self.calcule_niveau_menace(coup, couleur_adverse):
+                        coordonnees_menacees.add(coup)
+        if coordonnees_roi is None:
+            raise RuntimeError("Roi absent de l'échiquier.")
+        return coordonnees_roi in coordonnees_menacees
