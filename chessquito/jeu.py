@@ -327,7 +327,7 @@ class Jeu:
             case Version.REINE_ROI :
                 return (self.initialisationFinie and
                         (self.nb_deplacements_sans_prise == 5 or
-                         (self.echiquier.roi_en_echec(Couleur.BLANC) and
+                        (self.echiquier.roi_en_echec(Couleur.BLANC) and
                           self.roiBlancEnEchec and
                           self.couleurActuelle() is Couleur.NOIR) or
                          (self.echiquier.roi_en_echec(Couleur.NOIR) and
@@ -349,7 +349,7 @@ class Jeu:
         for i in range(DIMENSIONS_PLATEAU):
             for j in range(DIMENSIONS_PLATEAU):
                 piece = self.echiquier[(i,j)]
-                if piece is not None:
+                if piece is not None: 
                     if piece.couleur is Couleur.BLANC :
                         piecesBlanches += 1
                     else :
@@ -357,15 +357,11 @@ class Jeu:
         return piecesBlanches, piecesNoires
 
     def roiEnEchecEtMat(self, 
-                        couleurActuelle : Couleur) -> bool :
-        for i in range(DIMENSIONS_PLATEAU):
-            for j in range(DIMENSIONS_PLATEAU):
-                piece = self.echiquier[(i,j)]
-                if piece is None :
-                    continue
-                if piece.type is Type.ROI and piece.couleur is couleurActuelle :
-                    return self.echiquier.roi_echec_et_mat((i, j))
-        raise RuntimeError("roi non trouvé sur l'échiquier")
+                        couleurRoi : Couleur) -> bool :
+        if couleurRoi is Couleur.BLANC :
+            return self.echiquier.roi_en_echec(Couleur.BLANC) and self.roiBlancEnEchec
+        else : 
+            return self.echiquier.roi_en_echec(Couleur.NOIR) and self.roiNoirEnEchec 
 
     def couleurActuelle(self) -> Couleur :
         if self.estTourIA :

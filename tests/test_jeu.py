@@ -216,15 +216,26 @@ class VerifierPrintFinJeu(unittest.TestCase):
                 version=Version.REINE_ROI)
         jeu1 = self.jeu.placer(
             Piece(Type.TOUR, Couleur.NOIR),
-            Coordonnees.creer_par_notation('c4')
+            Coordonnees.creer_par_notation('c3')
         )
         jeu2 = jeu1.placer(
             Piece(Type.ROI, Couleur.BLANC),
             Coordonnees.creer_par_notation('d4')
         )
-        self.nouveauJeu = jeu2.placer(
+        jeu3 = jeu2.placer(
             Piece(Type.FOU, Couleur.NOIR),
-            Coordonnees.creer_par_notation('c3')
+            Coordonnees.creer_par_notation('d2')
         )
+
+        #déplacement des pièces pour mettre en échec le roi
+        jeu4 = jeu3.reconstruire(estTourIA=True)
+        jeu5 = jeu4.deplacer(Coordonnees.creer_par_notation('c3'),
+                             Coordonnees.creer_par_notation('c4'))
+        
+        jeu6 = jeu5.reconstruire(estTourIA=True)
+        self.nouveauJeu = jeu6.deplacer(Coordonnees.creer_par_notation('d2'),
+                                        Coordonnees.creer_par_notation('c3'))
+        
+        self.nouveauJeu.echiquier.afficher()
         self.assertEqual("Les NOIR ont gagné.", self.nouveauJeu.gagner())
 
