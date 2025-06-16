@@ -69,6 +69,8 @@ class Jeu:
     nb_pieces: int = 0
     nb_deplacements_sans_prise: int = 0
     initialisationFinie: bool = False
+    roiBlancEnEchec: bool = False
+    roiNoirEnEchec: bool = False
 
     def reconstruire(
             self,
@@ -78,7 +80,9 @@ class Jeu:
             estTourIA=None,
             nb_pieces=None,
             nb_deplacements_sans_prise=None,
-            initialisationFinie=None) -> 'Jeu':
+            initialisationFinie=None,
+            roiBlancEnEchec=None,
+            roiNoirEnEchec=None) -> 'Jeu':
         """Retourne une copie du Jeu, avec certains de ses champs modifiés."""
         if echiquier is None:
             echiquier = self.echiquier
@@ -94,6 +98,10 @@ class Jeu:
             nb_deplacements_sans_prise = self.nb_deplacements_sans_prise
         if initialisationFinie is None:
             initialisationFinie = self.initialisationFinie
+        if roiBlancEnEchec is None:
+            roiBlancEnEchec = self.roiBlancEnEchec
+        if roiNoirEnEchec is None:
+            roiNoirEnEchec = self.roiNoirEnEchec
         return Jeu(
                 echiquier,
                 piecesBlanchesRestantes,
@@ -104,7 +112,9 @@ class Jeu:
                 version=self.version,
                 nb_pieces=nb_pieces,
                 nb_deplacements_sans_prise=nb_deplacements_sans_prise,
-                initialisationFinie=initialisationFinie)
+                initialisationFinie=initialisationFinie,
+                roiBlancEnEchec=roiBlancEnEchec,
+                roiNoirEnEchec=roiNoirEnEchec)
 
     def __eq__(self, o):
         if not isinstance(o, Jeu):
@@ -119,7 +129,9 @@ class Jeu:
                 self.nb_pieces == o.nb_pieces and
                 self.nb_deplacements_sans_prise == \
                         o.nb_deplacements_sans_prise and
-                self.initialisationFinie == o.initialisationFinie)
+                self.initialisationFinie == o.initialisationFinie and
+                self.roiBlancEnEchec == o.roiBlancEnEchec and
+                self.roiNoirEnEchec == o.roiNoirEnEchec)
 
     def placer(self, piece: Piece, position: Position) -> 'Jeu':
         nouveauPiecesBlanchesRestantes = self.piecesBlanchesRestantes
@@ -153,10 +165,32 @@ class Jeu:
             nouveauNb_deplacements_sans_prise += 1
         else:
             nouveauNb_deplacements_sans_prise = 0
+        nouveauRoiBlancEnEchec = self.roiBlancEnEchec
+        nouveauRoiNoirEnEchec = self.roiNoirEnEchec
+        # TODO: simplifier ce code dégueu
+        if self.version is Version.REINE_ROI:
+            # Cherche couleur adverse et si on peut se déplacer alors
+            # c'est qu'on a retirer un potentiel précédent échec.
+            if self.couleurActuelle() is Couleur.BLANC:
+                couleurAdverse = Couleur.NOIR
+                nouveauRoiBlancEnEchec = False
+            else:
+                couleurAdverse = Couleur.BLANC
+                nouveauRoiNoirEnEchec = False
+            # Met a jour le status de mise en echec adverse
+            if nouveauEchiquier.roi_en_echec(couleurAdverse):
+                if couleurAdverse is Couleur.BLANC:
+                    nouveauRoiBlancEnEchec = True
+                else:
+                    nouveauRoiNoirEnEchec = True
+
+
         return self.reconstruire(
                 echiquier=nouveauEchiquier,
                 estTourIA=not self.estTourIA,
-                nb_deplacements_sans_prise=nouveauNb_deplacements_sans_prise)
+                nb_deplacements_sans_prise=nouveauNb_deplacements_sans_prise,
+                roiBlancEnEchec=nouveauRoiBlancEnEchec,
+                roiNoirEnEchec=nouveauRoiNoirEnEchec)
 
     def executerCoupJouable(self, coup: CoupJouable) -> 'Jeu':
         """Exécute un coup jouable en fonction de l'état de la partie.
@@ -176,23 +210,43 @@ class Jeu:
             couleurJoueurCourant : Couleur
             couleurJoueurCourant = self.couleurActuelle()
 
+            # TODO: refactoriser cette fonction du démon
             piecesRestantes: frozenset[Piece]
             if(couleurJoueurCourant is Couleur.NOIR):
                 piecesRestantes = self.piecesNoiresRestantes
+                couleurJoueurAutre = Couleur.BLANC
             else:
                 piecesRestantes = self.piecesBlanchesRestantes
-
-            if self.version is Version.REINE_ROI and couleurJoueurCourant is self.couleurIA and len(piecesRestantes) == 4:
-                resultat.append((Piece(Type.ROI, self.couleurIA), coordonnees))
-                return
-
-            for piece in piecesRestantes:
-                resultat.append((piece, coordonnees))
+                couleurJoueurAutre = Couleur.NOIR
+            ajoutsResultat = []
+            if (self.version is Version.REINE_ROI and
+                len(piecesRestantes) == 4):
+                ajoutsResultat.append(
+                        (Piece(Type.ROI, couleurJoueurCourant), coordonnees))
+            else:
+                for piece in piecesRestantes:
+                    ajoutsResultat.append((piece, coordonnees))
+            if self.version is Version.REINE_ROI:
+                # On ajoute seulement les coups ne créant pas de mise en échecs.
+                for coupJouable in ajoutsResultat:
+                    echiquierMenacant = self.echiquier.placer(*coupJouable)
+                    if ((len(self.piecesBlanchesRestantes) +
+                         len(self.piecesNoiresRestantes) == 8) or
+                        ((not echiquierMenacant.roi_en_echec(couleurJoueurCourant))
+                         and
+                         (not echiquierMenacant.roi_en_echec(couleurJoueurAutre)))):
+                        resultat.append(coupJouable)
+            else:
+                for coupJouable in ajoutsResultat:
+                    resultat.append(coupJouable)
 
         def calculerCoupsPartieEnCours(
                 coordonnees: Coordonnees,
                 pieceActuelle: Piece,
                 resultat: list[CoupJouable]) -> None:
+            # TODO: revérifier cette condition, surtout estTourIA qui semble
+            #       étrange et non symétrique avec l'autre fonction.
+            #       Simplifiable ?
             estCouleurJoueurCourant : bool = \
                     (self.estTourIA and \
                     (pieceActuelle.couleur is self.couleurIA)) \
@@ -202,8 +256,19 @@ class Jeu:
 
             if not estCouleurJoueurCourant:
                 return
-            coups = self.echiquier.generer_coups_possibles(coordonnees)
-            resultat.extend([(coordonnees, coup) for coup in coups])
+            for coup in self.echiquier.generer_coups_possibles(coordonnees):
+                if self.version is Version.REINE_ROI:
+                    echiquierMenacant, _ = self.echiquier.deplacer(
+                            coordonnees,
+                            coup,
+                            tenir_compte_menace=False)
+                    # Un déplacement ne peut pas mettre en échec son propre roi
+                    # (surtout dans des situations d'attaque par découverte)
+                    # TODO: utiliser couleurActuelle est correcte, ici ?
+                    if echiquierMenacant.roi_en_echec(self.couleurActuelle()):
+                        continue
+                resultat.append((coordonnees, coup))
+            #resultat.extend([(coordonnees, coup) for coup in coups])
 
         def privilegierMilieuEtCoins(coupJouable: CoupJouable) -> int:
             if self.initialisationFinie:
@@ -246,9 +311,12 @@ class Jeu:
     def estFini(self) -> bool:
         match self.version :
             case Version.REINE :
+                piecesBlanches, piecesNoires = \
+                        self.nombresPiecesBlanchesNoiresSurPlateau()
                 return (self.initialisationFinie and
                         (self.nb_deplacements_sans_prise == 5 or
-                         self.nb_pieces == 1))
+                         piecesBlanches == 0 or
+                         piecesNoires == 0))
             case Version.REINE_PION :
                 piecesBlanches, piecesNoires = \
                         self.nombresPiecesBlanchesNoiresSurPlateau()
@@ -259,7 +327,12 @@ class Jeu:
             case Version.REINE_ROI :
                 return (self.initialisationFinie and
                         (self.nb_deplacements_sans_prise == 5 or
-                         self.roiEnEchecEtMat(self.couleurActuelle())))
+                         (self.echiquier.roi_en_echec(Couleur.BLANC) and
+                          self.roiBlancEnEchec and
+                          self.couleurActuelle() is Couleur.NOIR) or
+                         (self.echiquier.roi_en_echec(Couleur.NOIR) and
+                          self.roiNoirEnEchec and
+                          self.couleurActuelle() is Couleur.BLANC)))
 
 
     def piecesRestantesAdversaires(self) -> frozenset[Piece]:
@@ -341,11 +414,12 @@ def evaluer_deplacements(jeu: Jeu) -> tuple[Score, bool]:
     score : Score = 0
     if jeu.estFini() :
         if jeu.version is Version.REINE_ROI :
-            if jeu.roiEnEchecEtMat(jeu.couleurActuelle()) :
+            if jeu.echiquier.roi_en_echec(jeu.couleurActuelle()) :
+                # TODO: fixer valeur de bonus
                 if jeu.estTourIA :
-                    score -= 100
+                    score -= 1000
                 else :
-                    score += 100
+                    score += 1000
 
         valeurPiecesBlanches, valeurPiecesNoires = jeu.valeurPiecesRestantes()
         positif_pour_noir = 1 if jeu.couleurIA is Couleur.NOIR else -1
@@ -585,6 +659,12 @@ def jouerPartie(jConfig: JeuConfig) -> None:
                                  profondeur,
                                  heuristique)).get(
                                          timeout=jConfig.temps_limite_niveau)
+                        # TODO: en cas de mat, on n'a pas de coups à jouer
+                        #       mais ce n'est pas une partie terminée
+                        #       prématurément donc il reste à implanter cette
+                        #       condition (j'ai testé et sur un mat le jeu se
+                        #       termine bien sur cette RuntimeError, ce qui est
+                        #       "correct")
                         if coup is None:
                             # TODO: meilleur message ?
                             raise RuntimeError("Partie terminée prématurément")
