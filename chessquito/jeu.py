@@ -24,6 +24,12 @@ from .piece import Couleur, Piece, Type
 from .position import Colonne, Coordonnees, Position, Traverse
 from .utils import printi
 
+class PiecePasBonneCouleur(Exception):
+    """
+    Exception lancée lors d'une tentative de déplacement d'une pièce n'appartenant
+    pas au joueur actuelle.
+    """
+
 # Si Coup représente une position que pourra occuper une pièce donnée,
 # un CoupJouable représente cette même position mais avec une information
 # complémentaire permettant d'exécuter ce coup:
@@ -157,6 +163,10 @@ class Jeu:
     def deplacer(self,
                  position_initiale: Position,
                  position_finale: Position) -> 'Jeu':
+        if self.echiquier[position_initiale] is None :
+            raise CoupAPartirDeCaseVide("Case Vide")
+        if self.echiquier[position_initiale].couleur is not self.couleurActuelle() :
+            raise PiecePasBonneCouleur("Cette pièce ne vous appartient pas")
         nouveauNb_deplacements_sans_prise = self.nb_deplacements_sans_prise
         nouveauEchiquier, avecPrise = self.echiquier.deplacer(
                 position_initiale,
@@ -747,6 +757,10 @@ def jouerPartie(jConfig: JeuConfig) -> None:
                         print()
                         print("******ERREUR*********")
                         print(f"La position finale {coordFinal} de la pièce {jeu.echiquier[coordDepart]} n'est pas un coup possible.")
+                    except PiecePasBonneCouleur :
+                        print()
+                        print("******ERREUR*****")
+                        print(f"La pièce {jeu.echiquier[coordDepart]} ne vous appartient pas.")
 
             else:
                 print("*******VOUS*******")
