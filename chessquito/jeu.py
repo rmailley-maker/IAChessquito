@@ -422,9 +422,9 @@ class Jeu:
 
             if couleurPerdante is not None:
                 messageFin += f"Le roi {couleurPerdante.name} est en échec et mat. \n"
-            else : 
+            else :
                 coups = self.coupsJouablesPossibles()
-            
+
                 if len(coups) == 0:
                     couleurActuelle : Couleur = self.couleurActuelle()
                     messageFin += f"Les {couleurActuelle.name} sont en PAT.\n"
@@ -607,6 +607,7 @@ class JeuConfig:
     temps_limite_max: int
     profondeur_alpha_beta_max: int
     log_info: bool
+    controller_placement_ia : PlacementIAOverride | None
 
 # NOTE: le type de retour de cette fonction ne peut pas être vérifié
 #       statiquement car l'IntEnum est créée dynamiquement à l'exécution.
@@ -632,10 +633,15 @@ def jouerPartie(jConfig: JeuConfig) -> None:
                     "Quelle couleur de pièces choisissez-vous ?",
                     Couleur))
 
-    placementIAControlee = PlacementIAOverride(lire_choix_utilisateur(
+    if jConfig.controller_placement_ia is None:
+        placementIAControlee = PlacementIAOverride(lire_choix_utilisateur(
         "Souhaitez-vous prendre le contrôle du placement de l'ia ?",
         PlacementIAOverride
-    )) is PlacementIAOverride.OUI
+        )) is PlacementIAOverride.OUI
+    else:
+        placementIAControlee = PlacementIAOverride(int(jConfig.controller_placement_ia)) is PlacementIAOverride.OUI
+
+    print("Ia contrôlée : ", placementIAControlee)
 
     #Peu importe les versions, il y a toujours ces 3 mêmes pièces
     piecesBlanchesRestantes = [
@@ -734,7 +740,7 @@ def jouerPartie(jConfig: JeuConfig) -> None:
 
                 if len(coups) == 0:
                     break
-                print("*******VOUS*******")   
+                print("*******VOUS*******")
                 while True :
                     print(f"Il y a eu actuellement {jeu.nb_deplacements_sans_prise} déplacements sans prise.")
                     coordDepart = lire_choix_utilisateur(
@@ -839,6 +845,12 @@ if __name__ == '__main__':
             '--log-info',
             help='baisse le niveau du logging au niveau de deboggage',
             action='store_true')
+    parser.add_argument(
+        '-r',
+        '--controller-placement-ia',
+        help="permet de configurer si le placement de l'ia est fait par elle-même ou par le joueur",
+        default=None
+    )
     args = parser.parse_args()
     if args.sans_unicode:
         Piece.definir_utiliser_symboles_de_pieces_unicode(False)
@@ -862,7 +874,8 @@ if __name__ == '__main__':
                 temps_limite_niveau=int(args.temps_limite_niveau),
                 temps_limite_max=int(args.temps_limite_max),
                 profondeur_alpha_beta_max=args.profondeur_max,
-                log_info=args.log_info)
+                log_info=args.log_info,
+                controller_placement_ia=args.controller_placement_ia)
     except ValueError:
         print("Erreur: une des options de configurations temporelles passées "
               "n'est pas entière.")
