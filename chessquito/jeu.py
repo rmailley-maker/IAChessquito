@@ -457,13 +457,17 @@ def evaluer_deplacements(jeu: Jeu) -> tuple[Score, bool]:
                     score -= 1000
                 else :
                     score += 1000
-
         valeurPiecesBlanches, valeurPiecesNoires = jeu.valeurPiecesRestantes()
         positif_pour_noir = 1 if jeu.couleurIA is Couleur.NOIR else -1
+
+        if ((valeurPiecesBlanches == 0 and jeu.couleurAdversaire is Couleur.BLANC) or
+            (valeurPiecesNoires == 0 and jeu.couleurAdversaire is Couleur.NOIR)) : 
+            score += 2000
+        
         if valeurPiecesBlanches < valeurPiecesNoires :
-            return score + valeurPiecesNoires * 10 * positif_pour_noir, True
+            score += valeurPiecesNoires * 10 * positif_pour_noir
         else :
-            return score + valeurPiecesBlanches * 10 * (-positif_pour_noir), True
+            score += valeurPiecesBlanches * 10 * (-positif_pour_noir)
 
 
     for i in range(DIMENSIONS_PLATEAU):
