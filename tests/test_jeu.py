@@ -270,4 +270,31 @@ class VerifierPrintFinJeu(unittest.TestCase):
         
         self.nouveauJeu.echiquier.afficher()
         self.assertEqual("Le roi BLANC est en échec et mat. \nLes NOIR ont gagné.", self.nouveauJeu.gagner())
+    
+    def test_match_nul(self):
+        self.jeu1 = Jeu(
+                Echiquier.creer_vierge(),
+                piecesBlanchesRestantes = frozenset([
+                    Piece(Type.TOUR, Couleur.BLANC),
+                    Piece(Type.FOU, Couleur.BLANC),
+                    Piece(Type.CAVALIER, Couleur.BLANC),
+                    Piece(Type.PION, Couleur.BLANC)]),
+                piecesNoiresRestantes= frozenset([
+                    Piece(Type.TOUR, Couleur.NOIR),
+                    Piece(Type.FOU, Couleur.NOIR),
+                    Piece(Type.CAVALIER, Couleur.NOIR),
+                    Piece(Type.PION, Couleur.NOIR)]),
+                estTourIA=True,
+                couleurAdversaire=Couleur.BLANC,
+                couleurIA=Couleur.NOIR,
+                version=Version.REINE_PION)
+        jeu2 = self.jeu1.placer(
+            Piece(Type.PION, Couleur.NOIR),
+            Coordonnees.creer_par_notation('c3')
+        )
+        self.nouveauJeu = jeu2.placer(
+            Piece(Type.PION, Couleur.BLANC),
+            Coordonnees.creer_par_notation('d4')
+        )
+        self.assertEqual("BLANC : 1 pts, NOIR : 1 pts. \nMATCH NUL !", self.nouveauJeu.gagner())
 

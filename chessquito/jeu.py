@@ -433,7 +433,10 @@ class Jeu:
                     else :
                         couleurGagnante = Couleur.BLANC
         else :
-            if valeursPiecesBlanches > valeursPiecesNoires :
+            if valeursPiecesBlanches == valeursPiecesNoires :
+                messageFin += f"BLANC : {valeursPiecesBlanches} pts, NOIR : {valeursPiecesNoires} pts. \n"
+                return messageFin + "MATCH NUL !"
+            elif valeursPiecesBlanches > valeursPiecesNoires :
                 couleurGagnante = Couleur.BLANC
             else :
                 couleurGagnante = Couleur.NOIR
