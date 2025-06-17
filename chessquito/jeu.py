@@ -610,7 +610,7 @@ class JeuConfig:
     temps_limite_max: int
     profondeur_alpha_beta_max: int
     log_info: bool
-    controller_placement_ia : PlacementIAOverride | None
+    controller_placement_ia : bool | None
 
 # NOTE: le type de retour de cette fonction ne peut pas être vérifié
 #       statiquement car l'IntEnum est créée dynamiquement à l'exécution.
@@ -636,13 +636,12 @@ def jouerPartie(jConfig: JeuConfig) -> None:
                     "Quelle couleur de pièces choisissez-vous ?",
                     Couleur))
 
-    if jConfig.controller_placement_ia is None:
+    placementIAControlee : bool | None = jConfig.controller_placement_ia
+    if placementIAControlee is None:
         placementIAControlee = PlacementIAOverride(lire_choix_utilisateur(
         "Souhaitez-vous prendre le contrôle du placement de l'ia ?",
         PlacementIAOverride
         )) is PlacementIAOverride.OUI
-    else:
-        placementIAControlee = PlacementIAOverride(int(jConfig.controller_placement_ia)) is PlacementIAOverride.OUI
 
     print("Ia contrôlée : ", placementIAControlee)
 
@@ -864,6 +863,9 @@ if __name__ == '__main__':
             args.premier_joueur = PremierJoueur(int(args.premier_joueur))
         if args.couleur_adversaire is not None:
             args.couleur_adversaire = Couleur(int(args.couleur_adversaire))
+        if args.controller_placement_ia is not None:
+            args.controller_placement_ia = args.controller_placement_ia == "1"
+
     except ValueError:
         print("Erreur: l'une des options de selection choisie ne fait pas "
               "partie des choix possibles.")
