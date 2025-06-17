@@ -452,23 +452,18 @@ def evaluer_deplacements(jeu: Jeu) -> tuple[Score, bool]:
     if jeu.estFini() :
         if jeu.version is Version.REINE_ROI :
             if jeu.echiquier.roi_en_echec(jeu.couleurActuelle()) :
-                # TODO: fixer valeur de bonus
                 if jeu.estTourIA :
                     score -= 1000
                 else :
                     score += 1000
-        valeurPiecesBlanches, valeurPiecesNoires = jeu.valeurPiecesRestantes()
-        positif_pour_noir = 1 if jeu.couleurIA is Couleur.NOIR else -1
+    valeurPiecesBlanches, valeurPiecesNoires = jeu.valeurPiecesRestantes()
+    positif_pour_noir = 1 if jeu.couleurIA is Couleur.NOIR else -1
 
-        if ((valeurPiecesBlanches == 0 and jeu.couleurAdversaire is Couleur.BLANC) or
-            (valeurPiecesNoires == 0 and jeu.couleurAdversaire is Couleur.NOIR)) : 
-            score += 2000
-        
-        if valeurPiecesBlanches < valeurPiecesNoires :
-            score += valeurPiecesNoires * 10 * positif_pour_noir
-        else :
-            score += valeurPiecesBlanches * 10 * (-positif_pour_noir)
+    if ((valeurPiecesBlanches == 0 and jeu.couleurAdversaire is Couleur.BLANC) or
+        (valeurPiecesNoires == 0 and jeu.couleurAdversaire is Couleur.NOIR)) : 
+        score += 2000
 
+    score += (valeurPiecesNoires - valeurPiecesBlanches)*10*positif_pour_noir
 
     for i in range(DIMENSIONS_PLATEAU):
         for j in range(DIMENSIONS_PLATEAU):
@@ -481,24 +476,16 @@ def evaluer_deplacements(jeu: Jeu) -> tuple[Score, bool]:
                 if (i, j) in CASES_MILIEU :
                     score += 1 * signe
 
-                # TODO: utiliser la menace adverse/allié au lieu de ça
-                #       le correctif est temporaire et peut-être faux
-                if jeu.couleurIA is Couleur.NOIR:
-                    couleurAdversaire = Couleur.BLANC
-                else:
-                    couleurAdversaire = Couleur.NOIR
                 score += jeu.echiquier.calcule_niveau_menace(
                         (i,j),
-                        jeu.couleurIA) * signe
+                        jeu.couleurIA) * 0.01
                 score -= jeu.echiquier.calcule_niveau_menace(
                         (i,j),
-                        couleurAdversaire) * signe
+                        jeu.couleurAdversaire) * 0.01
 
                 #On peut ajouter un bonus pour la mobilité de la pièce
-                coups_possibles = jeu.echiquier.generer_coups_possibles((i,j))
-                score += len(list(coups_possibles)) * signe
-
-                score += piece.type * signe
+                #coups_possibles = jeu.echiquier.generer_coups_possibles((i,j))
+                #score += len(list(coups_possibles)) * signe
     return score, jeu.estFini()
 
 def calculer_score_placement(piece:Piece) -> Score:
@@ -518,18 +505,12 @@ def evaluer_placements(jeu:Jeu) -> tuple[Score, bool]:
                 if (i,j) in CASES_MILIEU:
                     score += 1 * signe
                 score += calculer_score_placement(piece) * signe
-                # TODO: utiliser la menace adverse/allié au lieu de ça
-                #       le correctif est temporaire et peut-être faux
-                if jeu.couleurIA is Couleur.NOIR:
-                    couleurAdversaire = Couleur.BLANC
-                else:
-                    couleurAdversaire = Couleur.NOIR
-                score -= jeu.echiquier.calcule_niveau_menace(
-                        (i,j),
-                        jeu.couleurIA) * signe
                 score += jeu.echiquier.calcule_niveau_menace(
                         (i,j),
-                        couleurAdversaire) * signe
+                        jeu.couleurIA) * 0.01
+                score -= jeu.echiquier.calcule_niveau_menace(
+                        (i,j),
+                        jeu.couleurAdversaire) * 0.01
     return score, jeu.initialisationFinie
 
 
